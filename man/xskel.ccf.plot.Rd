@@ -8,7 +8,8 @@
 \usage{
 xskel.ccf.plot(rwl, series, series.yrs = as.numeric(names(series)),
                win.start, win.width = 50, n = NULL,
-               prewhiten = TRUE, biweight = TRUE, series.x=FALSE)
+               nyrs = NULL, prewhiten = TRUE, ar.order.max = NULL,
+               biweight = TRUE, series.x=FALSE)
 }
 \arguments{
   \item{rwl}{ a \code{data.frame} with series as columns and years as rows
@@ -26,8 +27,21 @@ xskel.ccf.plot(rwl, series, series.yrs = as.numeric(names(series)),
   \item{n}{ \code{NULL} or an integral value giving the filter length for the
     \code{\link{hanning}} filter used for removal of low frequency
     variation. }
+  \item{nyrs}{ \code{NULL} or a number greater than zero.  If not
+    \code{NULL}, each series is divided by a smoothing spline with this
+    rigidity (see \code{\link{caps}}) to remove low-frequency variation,
+    as \code{\link{detrend}} does with \code{method = "Spline"}.  A value
+    of 1 or less is taken as a proportion of each series' length.
+    Unlike the \code{\link{hanning}} filter, the spline removes no years
+    from the ends of a series.  Cannot be combined with \code{\var{n}}. }
   \item{prewhiten}{ \code{logical} flag.  If \code{TRUE} each series is
     whitened using \code{\link{ar}}. }
+  \item{ar.order.max}{ \code{NULL} or a positive integer giving the
+    maximum order of the \code{\link{ar}} model used to prewhiten.
+    Prewhitening removes as many years from the start of each series as
+    the order of the model.  If \code{NULL}, the order is chosen by AIC
+    up to the \code{\link{ar}} default, which on long series can be 20
+    or more.  Requires \code{\var{prewhiten} = TRUE}. }
   \item{biweight}{ \code{logical} flag.  If \code{TRUE} then a robust
     mean is calculated using \code{\link{tbrm}}. }
   \item{series.x}{ \code{logical} flag indicating whether to make the \code{series}
@@ -58,7 +72,7 @@ xskel.ccf.plot(rwl, series, series.yrs = as.numeric(names(series)),
   \code{ccf(x=master, y=series, lag.max=lag.max, plot=FALSE)} if \code{series.x} is 
   \code{FALSE} and as \code{ccf(x=series, y=master, lag.max=lag.max, plot=FALSE)} if 
   \code{series.x} is \code{TRUE}.  This argument was introduced in dplR version 1.7.0.
-  Different users have different expectations about how missing or extra rings are notated. If \code{switch.x = FALSE} the behavior will be like COFECHA where a missing ring in a series produces a negative lag in the plot rather than a positive lag.
+  Different users have different expectations about how missing or extra rings are notated. If \code{series.x = FALSE} the behavior will be like COFECHA where a missing ring in a series produces a negative lag in the plot rather than a positive lag.
   
 
   The plot is built using the \link[grid]{Grid} package which
@@ -79,14 +93,17 @@ xskel.ccf.plot(rwl, series, series.yrs = as.numeric(names(series)),
 \examples{library(utils)
 data(co021)
 dat <- co021
-#corrupt a series
+## Create a missing ring: delete the 1500 ring of series 641143 and
+## drop the original from the master.  Dated from the bark, every ring
+## before 1500 now sits one year late.
 bad.series <- dat$"641143"
 names(bad.series) <- rownames(dat)
-bad.series <- delete.ring(bad.series,year=1825)
-# good match
-xskel.ccf.plot(rwl=dat,series=bad.series,win.start=1900,win.width=50)
-# overlap missing ring
-xskel.ccf.plot(rwl=dat,series=bad.series,win.start=1800,win.width=50)
+bad.series <- delete.ring(bad.series, year = 1500)
+dat$"641143" <- NULL
+## after 1500 the dating is right
+xskel.ccf.plot(rwl = dat, series = bad.series, win.start = 1550, win.width = 50)
+## this window straddles the missing ring
+xskel.ccf.plot(rwl = dat, series = bad.series, win.start = 1475, win.width = 50)
 }
 
 \keyword{ hplot }

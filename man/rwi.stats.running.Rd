@@ -15,6 +15,7 @@
 rwi.stats.running(rwi, ids = NULL, period = c("max", "common"),
                   method = c("spearman", "pearson","kendall"),
                   prewhiten=FALSE,n=NULL,
+                  nyrs = NULL, ar.order.max = NULL,
                   running.window = TRUE,
                   window.length = min(50, nrow(rwi)),
                   window.overlap = floor(window.length / 2),
@@ -50,8 +51,21 @@ rwi.stats.legacy(rwi, ids=NULL, period=c("max", "common"))
   \item{n}{ \code{NULL} or an integral value giving the filter length
     for the \code{\link{hanning}} filter used for removal of low
     frequency variation. }
+  \item{nyrs}{ \code{NULL} or a number greater than zero.  If not
+    \code{NULL}, each series is divided by a smoothing spline with this
+    rigidity (see \code{\link{caps}}) to remove low-frequency variation,
+    as \code{\link{detrend}} does with \code{method = "Spline"}.  A value
+    of 1 or less is taken as a proportion of each series' length.
+    Unlike the \code{\link{hanning}} filter, the spline removes no years
+    from the ends of a series.  Cannot be combined with \code{\var{n}}. }
   \item{prewhiten}{ \code{logical} flag.  If \code{TRUE} each series is
     whitened using \code{\link{ar}}. }
+  \item{ar.order.max}{ \code{NULL} or a positive integer giving the
+    maximum order of the \code{\link{ar}} model used to prewhiten.
+    Prewhitening removes as many years from the start of each series as
+    the order of the model.  If \code{NULL}, the order is chosen by AIC
+    up to the \code{\link{ar}} default, which on long series can be 20
+    or more.  Requires \code{\var{prewhiten} = TRUE}. }
   \item{running.window}{ \code{logical} flag indicating whether to use a
     running window (\code{TRUE}, the default) or to ignore the other
     window parameters and effectively use one window covering all years
@@ -143,6 +157,15 @@ rwi.stats.legacy(rwi, ids=NULL, period=c("max", "common"))
   as the family of cross-dating functions using \code{\var{prewhiten}} and
   \code{\var{n}}.  See the help page for \code{\link{corr.rwl.seg}} for
   more details.
+
+  The statistics are correlations, so they do not depend on the level
+  of each series.  \code{\var{rwi}} may hold values that can be
+  negative, such as indices from \code{\link{detrend}} with
+  \code{\var{difference} = TRUE}, log widths or isotope values; each
+  series then has its mean subtracted rather than being divided by it,
+  which would flip a series with a negative mean.  The \code{\var{n}} and \code{\var{nyrs}}
+  filters divide each series by a smooth curve, so they refuse data with
+  negative values.
   
 
 }

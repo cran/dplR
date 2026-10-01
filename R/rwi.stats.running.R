@@ -43,9 +43,21 @@ cor.with.limit.upper <- function(limit, x, method) {
   r.vec
 }
 
+### What goes wrong when rwi.stats(), rwi.stats.running() or sss() is given
+### widths.
+rwi.stats.why <- function() {
+  paste("rbar and EPS from widths mix the common signal with each series'",
+        "age trend: on ca533 the widths give rbar.eff 0.350 and the Spline",
+        "indices 0.423.")
+}
+
 rwi.stats <- function(rwi, ids=NULL, period=c("max", "common"), 
                       method = c("spearman", "pearson", "kendall"),
                       ...) {
+  ## AGB Sep 2026: warned here, and passed on without the "rwl" class, so
+  ## that the warning names rwi.stats() and comes once.
+  check.rwi(rwi, why = rwi.stats.why())
+  rwi <- drop.rwl.class(rwi)
   args <- list(...)
   args[["rwi"]] <- rwi
   args[["ids"]] <- ids
@@ -59,6 +71,7 @@ rwi.stats <- function(rwi, ids=NULL, period=c("max", "common"),
 rwi.stats.running <- function(rwi, ids=NULL, period=c("max", "common"),
                               method = c("spearman", "pearson", "kendall"),
                               prewhiten=FALSE,n=NULL,
+                              nyrs=NULL, ar.order.max=NULL,
                               running.window=TRUE,
                               window.length=min(50, nrow(rwi)),
                               window.overlap=floor(window.length / 2),
@@ -66,6 +79,7 @@ rwi.stats.running <- function(rwi, ids=NULL, period=c("max", "common"),
                               min.corr.overlap=min(30, window.length),
                               round.decimals=3,
                               zero.is.missing=TRUE) {
+  check.rwi(rwi, why = rwi.stats.why())
   period2 <- match.arg(period)
   method2 <- match.arg(method)
   if (running.window) {
@@ -81,11 +95,8 @@ rwi.stats.running <- function(rwi, ids=NULL, period=c("max", "common"),
       stop("'window.length' is smaller than 'min.corr.overlap'")
     }
   }
-  if(mean(unlist(rwi), na.rm=TRUE) <= 0) {
-    stop("'rwi' has a non-positive grand mean (mean(unlist(rwi), na.rm=TRUE)), which will cause normalize1() to return incorrect rbar and eps values. This can happen when 'rwi' has been detrended using difference=TRUE, which produces first differences rather than ring widths. To fix this, pass a shifted version of 'rwi' directly into the function call, e.g. rwi.stats.running(rwi + 1, ...). Avoid overwriting your rwi object in your workspace as this can cause problems downstream.",
-         call.=FALSE)
-  }
-  tmp <- normalize1(rwi, n, prewhiten)
+  tmp <- normalize1(rwi, n, prewhiten, nyrs = nyrs,
+                    ar.order.max = ar.order.max)
   if(!all(tmp$idx.good)) {
     warning("after prewhitening, 'rwi' contains column(s) without at least four observations",
             call.=FALSE)

@@ -8,8 +8,7 @@
 }
 \usage{
 detrend.series(y, y.name = "", make.plot = TRUE,
-               method = c("Spline", "ModNegExp", "Mean", 
-               "Ar", "Friedman", "ModHugershoff","AgeDepSpline"),
+               method = "Spline",
                nyrs = NULL, f = 0.5, pos.slope = FALSE,
                constrain.nls = c("never", "when.fail", "always"),
                verbose = FALSE, return.info = FALSE,
@@ -29,7 +28,8 @@ detrend.series(y, y.name = "", make.plot = TRUE,
     methods.  See details below.  Possible values are all subsets of\cr
     \code{c("Spline", "ModNegExp", "Mean", "Ar", "Friedman", "ModHugershoff",
     "AgeDepSpline")}.
-    Defaults to using all the available methods.}
+    Defaults to \code{"Spline"}.  Before dplR 1.8.0 the default was all
+    the available methods.}
 
   \item{nyrs}{ a number controlling the smoothness of the
     fitted curve in methods. See Details.}
@@ -75,7 +75,9 @@ detrend.series(y, y.name = "", make.plot = TRUE,
 
 }
 \details{
-  This detrends and standardizes a tree-ring series.  The detrending is the estimation and removal of the tree\enc{’}{'}s natural biological growth trend.  The default standardization is done by dividing each series by the growth trend to produce units in the dimensionless ring-width index (\acronym{RWI}).  If \code{difference} is TRUE, the index is calculated by subtraction. Values of zero (typically missing rings) in \code{y} are set to 0.001. 
+  This detrends and standardizes a tree-ring series.  The detrending is the estimation and removal of the tree\enc{’}{'}s natural biological growth trend.  The default standardization is done by dividing each series by the growth trend to produce units in the dimensionless ring-width index (\acronym{RWI}).  If \code{difference} is TRUE, the index is calculated by subtraction. Values of zero (typically missing rings) in \code{y} are set to 0.001 when dividing. 
+
+  A curve that is divided by must be positive, so when \code{difference} is FALSE a fit that is not all positive is replaced by a straight line or the mean (or, for \code{"Ar"}, its negative values are set to zero) with a warning.  Subtraction has no such need, so with \code{difference} = TRUE the fits are used as they are, zeros are left alone, and \code{y} may be negative, as log widths or isotope values are. 
   
   There are currently seven methods available for
   detrending although more are certainly possible.  The methods
@@ -261,8 +263,11 @@ library(utils)
 data(ca533)
 series <- ca533[, "CAM011"]
 names(series) <- rownames(ca533)
-# defaults to all six methods
-series.rwi <- detrend.series(y = series, y.name = "CAM011", verbose=TRUE)
+# all seven methods
+series.rwi <- detrend.series(y = series, y.name = "CAM011", verbose=TRUE,
+                             method = c("Spline", "ModNegExp", "Mean", "Ar",
+                                        "Friedman", "ModHugershoff",
+                                        "AgeDepSpline"))
 # see plot with three methods
 series.rwi <- detrend.series(y = series, y.name = "CAM011",
                              method=c("Spline", "ModNegExp","Friedman"),

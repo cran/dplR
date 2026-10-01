@@ -34,11 +34,18 @@ i.detrend(rwl, y.name = names(rwl), nyrs = NULL, f = 0.5,
   method via keyboard at a prompt for each ring width series in
   \code{\var{rwl}}.  See \code{\link{detrend.series}} for examples and
   details on the detrending methods.
+
+  A series with no values at all is dropped, with a message naming it,
+  before any series is shown, and its name is dropped from
+  \code{\var{y.name}} too.
 }
 \value{
-  A \code{data.frame} containing each detrended series according to the
-  method used as columns and rownames set to
-  \code{colnames(\var{y})}.  These are typically years.  Plots are also
+  An object of class \code{c("rwi", "data.frame")} (see
+  \code{\link{as.rwi}}) containing each detrended series according to
+  the method used as columns and rownames set to
+  \code{colnames(\var{y})}.  These are typically years.  The method
+  chosen for each series is recorded, named by series, in
+  \code{attr(x, "dplR.detrend")$method}.  Plots are also
   produced as the user chooses the detrending methods through keyboard
   input.
 }

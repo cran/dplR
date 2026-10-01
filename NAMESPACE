@@ -31,7 +31,7 @@ importFrom(png, readPNG)
 
 importFrom(R.utils, captureOutput)
 
-importFrom(stringi, stri_trans_nfc, stri_trans_nfd)
+importFrom(stringi, stri_trans_nfc, stri_trans_nfd, stri_enc_detect)
 
 importFrom(stringr, str_pad, str_trim)
 
@@ -50,6 +50,17 @@ importFrom(lme4, lmer, fixef, ranef)
 
 importFrom(lifecycle, deprecate_warn, deprecate_stop)
 
+## read.tucson() is built on data.table.  These imports are not merely a
+## convenience: data.table's cedta() check decides whether `[.data.table`
+## dispatches to the data.table method or falls back to `[.data.frame`, and it
+## answers TRUE for a package only if that package imports data.table in its
+## NAMESPACE.  Without this block the `:=` calls inside read.tucson() would
+## silently do the wrong thing.  See
+## vignette("datatable-importing", package = "data.table").
+importFrom(data.table, data.table, as.data.table, fread, melt, dcast,
+           rbindlist, setorder, setcolorder, uniqueN, fifelse, copy,
+           ":=", ".SD", ".N", ".I")
+
 
 ###############################################################
 #
@@ -57,16 +68,41 @@ importFrom(lifecycle, deprecate_warn, deprecate_stop)
 #
 ###############################################################
 
+S3method("[", rwl)
+S3method("[", rwi)
+S3method(subset, rwl)
+S3method(subset, rwi)
 S3method(plot, crn)
 S3method(plot, crs)
 S3method(plot, rwl)
+S3method(plot, rwi)
 S3method(print, redfit)
 S3method(print, rwl.report)
+S3method(print, rwl.check)
+S3method(print, xdate.report)
+S3method(format, xdate.report)
+S3method(summary, rwl.check)
+S3method(as.data.frame, rwl.check)
 S3method(summary, rwl)
+S3method(summary, rwi)
+S3method(print, summary.rwi)
+S3method(as.data.frame, summary.rwi)
 S3method(time, rwl)
+S3method(time, rwi)
 S3method(time, crn)
 S3method("time<-", rwl)
+S3method("time<-", rwi)
 S3method("time<-", crn)
+S3method(window, rwl)
+S3method(window, rwi)
+S3method(window, crn)
+S3method("[", bai)
+S3method(subset, bai)
+S3method(time, bai)
+S3method("time<-", bai)
+S3method(window, bai)
+S3method(summary, bai)
+S3method(plot, bai)
 
 ###############################################################
 #
@@ -75,7 +111,8 @@ S3method("time<-", crn)
 ###############################################################
 
 export("ads",
-       "as.rwl",
+       "as.bai", "as.rwi", "as.rwl",
+       "check.rwl",
        "autoread.ids",
        "bakker",
        "bai.in",
@@ -120,6 +157,9 @@ export("ads",
        "powt",
        "print.redfit",
        "print.rwl.report",
+       "rwl.check",
+       "rwl.check.control",
+       "rwl.check.catalogue",
        "rasterPlot",
        "rcs",
        "read.compact",
@@ -127,8 +167,10 @@ export("ads",
        "read.fh",
        "read.ids",
        "read.rwl",
+       "read.sheet",
        "read.tridas",
        "read.tucson",
+       "read.tucson.legacy",
        "redfit",
        "runcrit",
        "rwi.stats",
@@ -159,9 +201,12 @@ export("ads",
        "write.compact",
        "write.crn",
        "write.rwl",
+       "write.sheet",
        "write.tridas",
        "write.tucson",
+       "write.xdate.report",
        "xdate.floater",
+       "xdate.report",
        "xskel.ccf.plot",
        "xskel.plot")
 

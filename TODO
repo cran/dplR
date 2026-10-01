@@ -1,6 +1,10 @@
-o [andybunn] write a generic rwl check -- see common.interval for a start
+o [andybunn] deprecate i.detrend() and i.detrend.series() in favour of the
+  app; rarely used. (1.8.0 gave i.detrend() the rwi class and a record of
+  each series' method, the minimum while it is still here.)
 
-o [andybunn] look at rwl.report for problem children like cana209.fname <- "https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/canada/cana209.rwl"
+o [andybunn] An evolutive AR spectral analysis program using the Kalman filter? 
+
+o [andybunn] ssf vignette? Better to leave that all in LTLdplR?
 
 o [andybunn] multiple RCS
 
@@ -8,13 +12,7 @@ o [andybunn]  reader for *-rwl-noaa.txt
 
 o [andybunn]  In preparation for reconciling dplR and the developing dplPy this is a good time to revisit many of the "small" choices that exist in dplR. The first discussed by me and KJA is the high freq standardization threshold used in the xdating functions. We should maybe just ape COFECHA directly. 32-yr spline followed by AR with a max lag of five. Any change of this magnitude (and there will be others I expect) should wait for dplR 2.0 timed to the release of dplPy. Sigh. 
 
-o [andybunn]  SK has a new func. As does Victoria H for EW/LW. Look at those when you get a chance.
+o [andybunn]  Victoria H func for EW/LW.
 
-o [andybunn]  json
-
-o [andybunn]  use the prec function in pwt to find a minimum recode value for zeros. Should be the smallest possible value for the precision of the data?
-
-o [andybunn]  alias ffcsaps to caps. No need to have that anymore.
-
-o [andybunn]  Where did the math pdf go? Get it back and make it a vingette? Ah. See here https://github.com/r-lib/pkgbuild/issues/58 So, if Mikko is game, it would be nice to have the math-dplR.Rnw done as a vignette using caps rather than ffscaps which should compile quickly. My guess is that Mikko will have many questions and horrified looks when he sees the fortran code.
+o [andybunn]  json readers and writers?
 

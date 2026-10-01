@@ -1,7 +1,6 @@
 `detrend` <-
     function(rwl, y.name = names(rwl), make.plot = FALSE,
-             method=c("Spline", "ModNegExp", "Mean", "Ar", "Friedman", 
-                      "ModHugershoff", "AgeDepSpline"),
+             method = "Spline",
              nyrs = NULL, f = 0.5, pos.slope = FALSE,
              constrain.nls = c("never", "when.fail", "always"),
              verbose = FALSE, return.info = FALSE,
@@ -17,8 +16,25 @@
     method2 <- match.arg(arg = method,
                          choices = known.methods,
                          several.ok = TRUE)
-    if(!is.data.frame(rwl))
-        stop("'rwl' must be a data.frame")
+    ## Basal area increment is taken quietly: detrending it is ordinary.
+    rwl <- check.rwl(rwl, why = paste(
+        "Detrending indices divides out a growth curve that has already",
+        "been removed, and the result is indices of indices."),
+        bai.ok = TRUE)
+    ## AGB Sep 2026: a series with no values is dropped, and a message names
+    ## it. It used to stop the whole call with detrend.series()'s "all
+    ## values are 'NA'", which in the parallel loop came out as "task 23
+    ## failed" and named nothing. x[rows, ] and head() make such series (see
+    ## `[.rwl`), and there is nothing in one to detrend. 'y.name' is cut down
+    ## with the series; its default, names(rwl), is not yet evaluated here.
+    if (!missing(y.name)) {
+        if (length(y.name) != ncol(rwl)) {
+            stop("'y.name' must have one name per series in 'rwl'")
+        }
+        has <- vapply(rwl, function(z) any(!is.na(z)), logical(1))
+        y.name <- y.name[has]
+    }
+    rwl <- drop.empty.series(rwl)
     rn <- row.names(rwl)
 
     detrend.args <- c(alist(rwl.i),
@@ -103,6 +119,16 @@
     if(length(method2) == 1){
         out <- data.frame(out, row.names = rn)
         names(out) <- y.name
+        ## AGB Sep 2026: class "rwi" (see as.rwi.R), with a record of how
+        ## the indices were made. Only for one method: with several, 'out'
+        ## is a list with one data.frame per series and a column per
+        ## method, and none of those is a set of indices on its own.
+        out <- make.rwi(out, from = rwl,
+                        how = list(fun = "detrend", method = method2,
+                                   nyrs = nyrs, f = f, pos.slope = pos.slope,
+                                   constrain.nls = constrain2, span = span,
+                                   bass = bass, wt = !missing(wt),
+                                   difference = difference))
         if(return.info){
           modelCurves <- data.frame(modelCurves, row.names = rn)
           names(modelCurves) <- y.name

@@ -1,59 +1,1650 @@
+* CHANGES IN dplR VERSION 1.8.0
+
+File: detrend.R, detrend.series.R, i.detrend.series.R, man/detrend.Rd,
+      man/detrend.series.Rd, tests/testthat/test-rwi.R
+-----------------------------------------------------------------
+ - detrend() and detrend.series() now default to method = "Spline".
+   The default was every method, so detrend(rwl) with no method
+   returned a list with one data.frame per series and a column per
+   method, not a set of indices: chron() and every other function
+   that takes indices could not use it. It had been that way since at
+   least dplR 1.0, and almost nobody saw it because every example and
+   the workshop material name a method. detrend.series(y) likewise
+   returned a data.frame of every fit and now returns one vector.
+   Code that relied on the old default must now name the methods.
+   i.detrend.series() does, so it still offers every method.
+
+File: as.rwi.R (new), summary.rwi.R (new), rwi.image.R (new),
+      window.rwl.R (new), Extract.rwl.R, spag.plot.R, common.interval.R,
+      man/common.interval.Rd, tests/testthat/test-common.interval.R (new),
+      interseries.cor.R, corr.rwl.seg.R, helpers.R,
+      tests/testthat/test-empty-series.R (new, empty and short series),
+      detrend.R, rcs.R,
+      cms.R, i.detrend.R, i.detrend.series.R, NAMESPACE,
+      man/as.rwi.Rd (new), man/window.rwl.Rd (new), man/spag.plot.Rd,
+      man/detrend.Rd, man/rcs.Rd, man/cms.Rd, man/i.detrend.Rd,
+      man/i.detrend.series.Rd, vignettes/intro-dplR.Rmd,
+      tests/testthat/test-rwi.R (new)
+-----------------------------------------------------------------
+ - New class "rwi" for ring-width indices. detrend() (one method),
+   rcs() and cms() now return class c("rwi", "data.frame"). Before,
+   detrend() returned a plain data.frame, and rcs() and cms() returned
+   class "rwl", because they wrote the indices into a copy of the ring
+   widths: every check in dplR then took their indices for widths. No
+   function could tell indices from widths, so none could warn when
+   given the wrong one; rwi.stats() on raw ca533 widths gives rbar.eff
+   0.350 against 0.423 on the indices, with no warning. The class does
+   not inherit from "rwl", so that the two can be told apart.
+   i.detrend() also returned class "rwl", for the same reason, and now
+   returns class "rwi".
+ - An rwi object carries attr(x, "dplR.detrend"), saying which
+   function and method made it, the settings, and whether the indices
+   are differences (centred on 0) or ratios (centred on 1). It also
+   carries the provenance record of the widths it was made from.
+ - i.detrend() records the method chosen for each series, named by
+   series, in attr(x, "dplR.detrend")$method; before, the choice was
+   made at the keyboard and not kept anywhere. i.detrend.series()
+   attaches its choice to the result as attr(x, "method").
+ - New as.rwi(), and methods for rwi: `[` and subset() (the rwl
+   methods, which now also keep the detrending record, and name the
+   class in their warning), time(), time<-, summary() and plot().
+ - summary() on rwi describes the indices as a collection: how they
+   were made, span and common interval, rbar.eff, EPS and SNR from
+   rwi.stats(), and per series its span, mean, sd, ar1 and correlation
+   with the mean of the others from interseries.cor(). The print lists
+   only the series that do not correlate with the others at 'pcrit'
+   (default 0.05); as.data.frame() gives the full per-series table. It
+   takes 'ids' to group cores by tree, as rwi.stats() does, and says
+   which way rbar and EPS were counted: without ids, each series is its
+   own tree. On ca533, grouping 34 cores into 21 trees moves rbar.eff
+   from 0.423 to 0.475. It ends by pointing to summary(x, ids = ) (when
+   ids were not given), rwi.stats.running() and corr.rwl.seg() for
+   what the summary cannot show. On
+   co021 detrended by "Mean", with one series shuffled, that series is
+   the one listed (r = 0.02, p = 0.29).
+ - plot() on rwi gains plot.type = "image": every index as a coloured
+   cell, years across and series down, brown below 1 (or 0 for
+   differences) and green above, each side clipped at its 0.99
+   quantile. It shows at a glance a growth trend the detrending left
+   in: detrend(co021, method = "Mean") leaves the juvenile trend as a
+   green run at the start of nearly every series. The default is still
+   the spaghetti plot.
+ - The intro vignette uses summary() on the indices in place of
+   rwi.stats(), and shows the image plot for the Spline indices and
+   for "Mean", as a check on the detrending.
+ - spag.plot() draws rwi objects around 1 (or 0 for differences)
+   instead of around each series' mean, so the grey line under each
+   series is the value it should sit at. Widths are drawn as before. It
+   takes an rwi object without the "not class rwl" warning.
+ - New window() methods for rwl, rwi and crn: window(x, 1800, 1900)
+   takes those years, keeping class and records. A window that runs
+   past the data warns and says which years came back; one that misses
+   the data is an error. The `[.rwl` warning about broken years now
+   suggests window(). Series with no values in the window are dropped,
+   with a message naming them: window(ca533.rwi, 1800, 1899) would
+   otherwise hold four columns of NA (CAM132, CAM152, CAM161, CAM201
+   end before 1800), on which summary(), interseries.cor(),
+   corr.rwl.seg() and detrend() fail with messages that do not say why.
+ - subset() on rwl and rwi drops series left with no values, with the
+   same message; subset(ca533, time(ca533) > 1900) held the same four
+   empty columns. `[` still keeps them, so x[i, j] always returns the
+   columns j names and anything lined up with them stays lined up.
+ - interseries.cor() and corr.rwl.seg() drop series with no values,
+   with a message naming them. One such series stopped either function
+   with "'ts' object must have one or more observations"; the numbers
+   for the other series are the same as with it removed by hand.
+ - interseries.cor() and corr.rwl.seg() give a series too short to
+   correlate an NA correlation, with a message naming it, instead of
+   stopping. A series with fewer than 3 years in common with its master
+   (after prewhitening, which drops the first few values of each
+   series) stopped either function with cor.test()'s "not enough finite
+   observations", and a series with 1 value stopped them in ar() with
+   "'order.max' must be >= 1"; neither named the series, and every
+   other series' result was lost. It happens at the ends of year
+   windows: 4-23% of 50- and 100-year windows of the bundled
+   collections have a series with 1-3 values. Over every 50- and
+   100-year window of ca533, co021, gp.rwl, wa082, nm046 and anos1,
+   130 of 2204 calls failed before and none now. With Spearman or
+   Kendall, 2 years in common used to give a correlation of +/-1; it is
+   now NA. Other results are unchanged.
+ - ar.func(), used for prewhitening throughout, returns a series with
+   fewer than 2 values unchanged (the order-0 model) instead of
+   stopping in ar(). detrend.series(method = "Ar") on a one-value series
+   now records order 0 instead of stopping.
+ - summary() on rwi lists series with no values at all (x[rows, ] can
+   still make them) and leaves them out of the statistics, instead of
+   failing.
+ - common.interval() on rwi returned class "rwl", with the "not class
+   rwl" warning; it now returns indices as class "rwi", without the
+   warning. The result had no NA and no empty columns on every bundled
+   data set, all three types, indices, an interior gap and empty input
+   columns.
+ - common.interval() on one series, or on series that never overlap,
+   returned a 0 x 0 object with no warning, which a PCA or correlation
+   then fails on with a message about dimensions. One series (after
+   leaving out series with no values) now returns its measured years,
+   its own common interval. Two or more series with no year in which
+   any two overlap, or no series with values, is an error that says so.
+ - Values are unchanged. With several methods, detrend() still returns
+   a list of data.frames, one per series, which are not classed; nor
+   are the fitted curves from return.info = TRUE.
+ - Functions now check which kind of series they are given, by class.
+   Each warning names the function, says what goes wrong, and says how
+   to relabel the data if the class is what is wrong (indices read with
+   read.rwl() come back as class "rwl"). They are warnings, and the
+   function goes on, as before.
+   - Wanting widths, and warning on class "rwi": detrend(), rcs(),
+     cms(), i.detrend(), bai.in(), bai.out(), pointer(), strip.rwl(),
+     ssf() and rwl.report(). These used to give the generic "not class
+     rwl" warning; rwl.report() stopped.
+   - Wanting indices, and warning on class "rwl": chron(), chron.ars(),
+     chron.stabilized(), rwi.stats(), rwi.stats.running() and sss().
+     These gave no warning before; rwi.stats(ca533) gives rbar.eff 0.350
+     against 0.423 from the Spline indices. A plain data.frame or matrix
+     is still taken without a word. sss() warns once, not again from
+     the rwi.stats() inside it.
+   - Taking either class quietly: interseries.cor(), corr.rwl.seg(),
+     corr.series.seg(), ccf.series.rwl(), series.rwl.plot(), seg.plot(),
+     spag.plot(), xdate.floater(), sgc() and rwl.stats(). These gave the
+     "not class rwl" warning on rwi, and returned what they returned as
+     widths. Anything else is still coerced to rwl with that warning.
+   The checks are check.rwl(), check.rwi() and check.rwl.rwi() in
+   helpers.R. strip.rwl() detrends its indices a second time on purpose
+   and relabels them first, so it does not warn itself.
+
+File: detrend.R, detrend.series.R, man/detrend.Rd,
+      tests/testthat/test-empty-series.R
+-----------------------------------------------------------------
+ - detrend() drops a series with no values, with a message naming it,
+   as window() and interseries.cor() do. One such series used to stop
+   the whole call with "all values are 'NA'", which from the parallel
+   loop came out as "task 23 failed" and named nothing. The other
+   series' indices are the same as with it removed by hand. 'y.name' is
+   cut down with the series, and must now have one name per series.
+ - detrend.series() names the series (its 'y.name') when it stops on
+   all-NA values or on NA inside the series, and the second message
+   points to fill.internal.NA(). An interior gap given to detrend() now
+   says which series has it, though still inside "task N failed".
+
+File: as.bai.R (new), bai.in.R, bai.out.R, helpers.R, detrend.R,
+      rwl.report.R, common.interval.R, Extract.rwl.R, window.rwl.R,
+      NAMESPACE, man/as.bai.Rd (new), man/bai.in.Rd, man/bai.out.Rd,
+      man/check.rwl.Rd, man/window.rwl.Rd, man/as.rwi.Rd,
+      tests/testthat/test-bai.R (new)
+-----------------------------------------------------------------
+ - New class "bai" for basal area increment. bai.in() and bai.out()
+   now return class c("bai", "data.frame"); they returned class "rwl",
+   because they wrote the areas into a copy of the widths. Once
+   functions began to check which kind of series they were given, that
+   label made chron(bai.in(x)) -- a BAI chronology, an ordinary thing to
+   build -- warn that chron() had been given ring widths, as the
+   bai.in() and bai.out() examples showed on R-hub. The areas are
+   unchanged.
+ - A bai object carries attr(x, "dplR.bai"), saying which function
+   made it and whether 'd2pith' or 'diam' was given or estimated from
+   the widths, and the provenance record of the widths.
+ - New as.bai(), and methods for bai: `[`, subset(), time(), time<-,
+   window(), summary() (rwl.stats()) and plot() (seg.plot() or
+   spag.plot()). common.interval() keeps the class.
+ - Which functions take it: chron(), rwi.stats() and the other
+   functions that want indices take it quietly, as they take a plain
+   data.frame; so do the crossdating functions, the plots,
+   common.interval(), and detrend(), since detrending BAI is
+   established practice. Functions that want ring widths -- bai.in(),
+   bai.out(), rcs(), cms(), rwl.report() and the rest -- warn, and treat
+   the areas as widths. check.rwl() gains 'bai.ok' (default FALSE) for
+   detrend() to use.
+
+File: rcs.R, cms.R, i.detrend.R, man/rcs.Rd, man/cms.Rd,
+      man/i.detrend.Rd, tests/testthat/test-empty-series.R
+-----------------------------------------------------------------
+ - rcs(), cms() and i.detrend() drop a series with no values, with a
+   message naming it, as detrend() now does. rcs() used to stop with
+   "NA/NaN argument"; cms() returned the empty series as a column of NA
+   in the indices; i.detrend() stopped when the series' turn came, and
+   every method already chosen at the keyboard was lost. The other
+   series' indices are the same as with it removed by hand. cms() still
+   requires a 'po' row for every series, empty or not. i.detrend() cuts
+   'y.name' down with the series, and it must now have one name per
+   series.
+
+File: rwl.check.R, tests/testthat/test-rwl.check.R
+-----------------------------------------------------------------
+ - New check RWL_EMPTY_SERIES (warning) for a series with no values at
+   all. Empty series used to be reported only as copies of each other
+   (RWL_DUP_SERIES, "one core may be archived twice"), because they hash
+   alike; a lone empty series was not reported at all. They are now left
+   out of the duplicate check. A file cannot hold one, but an object can:
+   ca533[time(ca533) %in% 1800:1899, ] holds four.
+
+File: vignettes/intro-dplR.Rmd (new), man/ssf.Rd, README.md, zzz.R,
+      xdate.report.R, man/xdate.report.Rd,
+      tests/testthat/test-xdate.report.R
+-----------------------------------------------------------------
+ - xdate.report() gains a 'flagged' element: a data frame with one row
+   per flagged segment (series, segment years, flag, correlation as
+   dated, best lag, correlation at that lag, gain, and whether a B is
+   weak at every lag). It is the report's flagged segments table as
+   data; before, getting it meant indexing the series-by-segment flags
+   matrix. It has no rows when nothing is flagged, and is NULL when
+   nothing was crossdated, as 'flags' is.
+ - New vignette, "Getting Started with dplR": reading, describing,
+   detrending, building a chronology and checking crossdating on
+   co021, using dplR and base R only. It points to Learning to Love
+   dplR for more. dplR has had no introductory vignette since the Rnw
+   vignettes were removed in 2022.
+ - README.md and the startup message point new users to the vignette
+   as well as the book.
+ - ssf.Rd called the workshop book "Learning to Love R", and
+   "decried" is now "described".
+
+File: normalize1.R, normalize.xdate.R, helpers.R, rwi.stats.running.R,
+      detrend.series.R, man/rwi.stats.running.Rd, man/corr.rwl.seg.Rd,
+      man/detrend.series.Rd, man/detrend.Rd,
+      tests/testthat/test-difference.R (new)
+-----------------------------------------------------------------
+ - Data that can be negative (GitHub issue 22, from Stefan Klesse).
+   rwi.stats() and rwi.stats.running() gave wrong rbar, EPS and SNR,
+   with no warning, for series with a negative mean, as indices from
+   detrend(difference = TRUE) often have. normalize1() divided each
+   series by its mean, which flips a series with a negative mean and
+   every correlation with it. On ca533 detrended with difference =
+   TRUE, subtracting 3 from one series moved rbar.tot from 0.416 to
+   0.373. The grand-mean check added for this only caught data whose
+   mean over all series was negative, and asked users to pass rwi + 1.
+   normalize.xdate(), used by interseries.cor(), corr.series.seg(),
+   ccf.series.rwl() and the other crossdating functions, did the same:
+   on that data, series 1's interseries.cor went from 0.541 to -0.541.
+
+   Both now subtract the mean from data with negative values rather
+   than divide by it. That keeps what the division was for, putting
+   every series on the same level so each counts equally in a master
+   or a tree mean (a biweight mean in particular is not shift-
+   invariant), without flipping signs. Positive data are divided by
+   the mean as before, so results for ring widths and ratio indices
+   are unchanged. The 'n' and 'nyrs' filters divide by a smooth curve,
+   so they now stop on data with negative values rather than return
+   meaningless ratios. The grand-mean check is gone.
+
+ - detrend.series() with difference = TRUE no longer requires the
+   fitted curves to be positive. Positivity is only needed to divide.
+   Before, a Spline, AgeDepSpline or Friedman fit that went below zero
+   was replaced by the mean, an unconstrained ModNegExp or
+   ModHugershoff fit that ended below zero fell back to a line or the
+   mean, and "Ar" set negative values to zero, which turned an
+   all-negative isotope series into a constant. With difference = TRUE
+   these fits are now used as they are, and zeros in the data are no
+   longer recoded to 0.001. constrain.nls = "always" and "when.fail"
+   keep their documented bounds (k >= 0, d >= 0) either way. Division
+   (difference = FALSE) is unchanged.
+
+File: man/skel.plot.Rd, man/latexify.Rd
+-----------------------------------------------------------------
+ - Two reference URLs failed CRAN's URL check. skel.plot.Rd cited
+   Meko's Tree-Ring MATLAB Toolbox with the MATLAB Central home page,
+   which answers the checker with 403; it now links the toolbox page
+   itself, https://dmeko.ltrr.arizona.edu/toolbox.html. latexify.Rd
+   linked Tralics over https, where INRIA's certificate has expired; it
+   now uses http, which serves the same page.
+
+File: xdate.report.R (new), man/xdate.report.Rd (new), NAMESPACE,
+      tests/testthat/test-xdate.report.R (new)
+-----------------------------------------------------------------
+ - New function xdate.report(), with format() and print() methods: a
+   COFECHA-style crossdating report in the layout of the "COFECHA
+   output:" block of the ITRDB correlation-stats files. Chris Guiterman
+   and Ed Gille asked for a way to regenerate that block with dplR. It
+   has the summary header, the correlation of series by segments (with
+   A and B flags), a list of the flagged segments with the lag and the
+   gain in correlation, the descriptive statistics, the errors
+   and warnings from rwl.check(), and notes on how it was made:
+   "Report generated using dplR <version> (R <version>)", the time, the
+   MD5 of the measurement file when given a path, the filtering, the
+   master, the correlation and critical value, the segments, and every
+   setting that had to change to fit the data. write.xdate.report()
+   saves it as fixed-width text, as Markdown or as HTML, chosen from the
+   file name (.md, .html) or by 'type', and format(x, type = ) gives the
+   lines. The HTML is one self-contained page in base R, with no new
+   dependency: plain tables, A and B cells shaded, B flags that are weak
+   at every lag greyed, text from the data escaped, and a small inline
+   stylesheet that also prints. The
+   COFECHA "PART 5:" and "PART 7:" labels are left out.
+
+   The summary and totals averages are weighted by the number of years
+   in each series. That is what COFECHA does: on cana295 the plain mean
+   of its standard deviation column is 0.743, its header says 0.760,
+   and the weighted mean is 0.760, and the same holds for the
+   intercorrelation (0.524) and the autocorrelation (0.895).
+
+   It is built on corr.rwl.seg() with lag.max, nyrs = 32,
+   ar.order.max = 3, pcrit = 0.01 and Pearson correlation, which is COFECHA's, so an A flag is exactly
+   a correlation under the critical value the report prints (0.3281 for
+   50-year segments). It began as a script in the ITRDB clone, and three
+   things changed on the way in: the B flags now require the whole
+   shifted window (the script kept any lag with half its pairs, so it
+   raised false flags at the ends of the record), the 32-year spline its
+   notes described is now applied (it never passed nyrs), and the
+   filtered block of the descriptive statistics is labelled "dplR
+   filtered", because it is
+   not COFECHA's filtered series.
+
+   ar.order.max = 3 is lower than corr.rwl.seg()'s default. After the
+   32-year spline, AIC picks an AR order near 20 (17 to 23 on co021),
+   and prewhitening loses that many years, and the segments with them,
+   at the start of every series; COFECHA's AR column reads 1 or 2. On
+   co021 the cap tests 718 segments instead of 690.
+
+   A B flag whose best-lag correlation is still under the critical
+   value is marked "weak at every lag" in the flagged-segment list, and
+   counted in the summary. On wa082 all four B flags are like this
+   (lags of -9, -9, -8 and +8, best r 0.24 to 0.31), and the ITRDB
+   technician read COFECHA's flags there the same way in 1996: "ALL
+   FLAGS = LOW CORRELATIONS WITH MASTER". On co021 with the planted
+   missing ring, none of the nine B flags is weak. The letter stays B.
+
+   It differs from COFECHA in ways the report states: only complete
+   segments are tested, where COFECHA also tests partial segments at the
+   ends of a series. A series whose spline cannot be fitted is described
+   but left out of the crossdating, and named with the reason, rather
+   than stopping the report; a record too short for 50-year segments
+   gets shorter ones; and a site with fewer than three usable series
+   gets the descriptive statistics alone.
+
+File: insert.ring.R, tests/testthat/test-insert.ring.R (new),
+      man/corr.rwl.seg.Rd, man/ccf.series.rwl.Rd, man/corr.series.seg.Rd,
+      man/xskel.plot.Rd, man/xskel.ccf.plot.Rd,
+      tests/testthat/test-corr.rwl.seg.R
+-----------------------------------------------------------------
+ - delete.ring() with fix.length = TRUE, the default, gave the NA it
+   pads on an empty name, so the years read "", 2002, ... instead of
+   2001, 2002, .... Anything taking years from the names got an NA
+   year, and insert.ring() refused the result with "input data must
+   have consecutive years", so a missing ring and a false ring could not
+   be chained. With fix.length the output is now named with the input's
+   years. The values are unchanged. insert.ring() did not have the
+   problem. New tests cover both functions, which had none.
+
+ - The crossdating examples now follow one planted fault: the 1500
+   ring deleted from co021 series 641143 with delete.ring().
+   corr.rwl.seg() finds it (-1 in every bin before 1500) and also shows
+   it paired with a false ring from insert.ring(), ccf.series.rwl() and
+   corr.series.seg() confirm it, and xskel.plot() and xskel.ccf.plot()
+   show a window after it and one across it. ccf.series.rwl() and
+   corr.series.seg() already deleted ring 325, which is 1500, by index;
+   their results are the same. xskel.plot() and xskel.ccf.plot()
+   deleted 1825 instead, and passed the rwl with the original 641143
+   still in it, so the master held a correctly dated copy of the series
+   being tested. They now drop it, as the other examples do.
+
+File: rwl.check.R, tests/testthat/test-rwl.check.R, man/rwl.check.Rd,
+      man/xskel.ccf.plot.Rd
+-----------------------------------------------------------------
+ - The lag in rwl.check()'s RWL_DATING_LAG finding had the opposite
+   sign to ccf.series.rwl() and corr.rwl.seg(): a series missing a ring
+   was reported at +1 here and -1 there. It called ccf(series, master);
+   it now calls ccf(master, series), so a negative lag means missing
+   rings in the series throughout dplR. Only the sign of 'value'
+   changes. Which series are flagged, and the correlations in the
+   message, are the same, because the best correlation at lag k one way
+   round is the best at -k the other. The test compared abs(value),
+   which is why this was not caught; it now checks the sign in both
+   directions and against corr.rwl.seg(). rwl.check() is new in this
+   version, so no released output changes.
+
+   The message now says which way the error most likely runs: a missing
+   ring for a negative lag, a false ring or a ring measured twice for a
+   positive one.
+
+ - man/xskel.ccf.plot.Rd named the argument that sets the COFECHA
+   convention 'switch.x'. It is 'series.x'.
+
+File: corr.rwl.seg.R, plot.crs.R, tests/testthat/test-corr.rwl.seg.R,
+      man/corr.rwl.seg.Rd, man/plot.crs.Rd
+-----------------------------------------------------------------
+ - New argument 'lag.max' in corr.rwl.seg(), default 0. Each segment
+   is also correlated against its leave-one-out master shifted by
+   every lag from -lag.max to lag.max, and the best position is
+   returned in two new matrices, 'best.lag' and 'best.rho', with the
+   shape and names of 'spearman.rho'. A third new element, 'lag.max',
+   records the argument. No existing element changes, and 'flags' is
+   still the p-value test alone. At lag.max = 0 no extra correlations
+   are computed, 'best.lag' is 0, 'best.rho' is a copy of
+   'spearman.rho', and the plot is the same as before.
+
+   Until now nothing in corr.rwl.seg() shifted a segment, so a segment
+   that correlated 0.31 as dated and 0.62 at lag -1 was significant
+   where it sat and was not flagged at all. COFECHA separates two
+   cases: A, below the critical value but best where it is dated (weak,
+   not misdated), and B, better at some other position (a dating
+   hypothesis). Over 36 ITRDB sites and 5,301 segments there were 197 A
+   against 395 B. The letters are not stored: B is best.lag != 0 and A
+   is best.lag == 0 & p.val >= pcrit, which the Rd example builds.
+   plot.crs() draws B segments in purple when lag.max > 0.
+
+   The sign matches ccf.series.rwl() with series.x = FALSE: negative
+   lags mean missing rings in the series. Each year of the segment is
+   paired with the master value k years away, and a lag whose window
+   is not complete in the master is not tested, the same rule as at
+   lag 0. So segments within lag.max years of either end of the
+   record are only searched one way, and the Rd says that floaters
+   sit exactly where the test is blind. It also says that a B is a
+   hypothesis: a one-year shift for a 0.05 gain is often noise, which
+   is why the gain is returned and not just the lag.
+
+   The Rd explains how to read the lags along a series: a missing ring
+   carries -1 into every bin before it, so the error is where the lag
+   changes, and a run of -1 with correct dating on both sides is a ring
+   in the wrong place (missing at the later end, extra at the earlier
+   end), which a whole-series test such as rwl.check()'s
+   RWL_DATING_LAG does not see. The example plants both faults in
+   co021 series 641143 and shows each pattern, and the test checks the
+   second on nm046, which is smaller and faster.
+
+File: normalize1.R, normalize.xdate.R, helpers.R, corr.rwl.seg.R,
+      corr.series.seg.R, ccf.series.rwl.R, interseries.cor.R,
+      rwi.stats.running.R, series.rwl.plot.R, xskel.plot.R,
+      xskel.ccf.plot.R, xdate.floater.R, tests/testthat/test-normalize.R,
+      man/corr.rwl.seg.Rd, man/corr.series.seg.Rd, man/ccf.series.rwl.Rd,
+      man/interseries.cor.Rd, man/rwi.stats.running.Rd,
+      man/series.rwl.plot.Rd, man/xskel.plot.Rd, man/xskel.ccf.plot.Rd,
+      man/xdate.floater.Rd
+-----------------------------------------------------------------
+ - New arguments 'nyrs' and 'ar.order.max' for every function that
+   normalizes series before correlating them: corr.rwl.seg(),
+   corr.series.seg(), ccf.series.rwl(), interseries.cor(),
+   rwi.stats.running(), series.rwl.plot(), xskel.plot(),
+   xskel.ccf.plot() and xdate.floater(). Both default to NULL, which
+   gives the same results as before. They sit with the arguments they
+   belong with, as n, nyrs, prewhiten, ar.order.max (prewhiten, n,
+   nyrs, ar.order.max in rwi.stats.running()), so a call that passed
+   prewhiten or later arguments by position now shifts. Every such
+   shift lands a logical or character value in 'nyrs' or
+   'ar.order.max', and both refuse it with an error, so no old call
+   runs with a different meaning.
+
+   Of the 12 CRAN packages that depend on or suggest dplR (checked by
+   searching their sources, not by revdepcheck), only measuRing calls
+   any of these functions: crossRings() wraps corr.rwl.seg() and
+   ccf.series.rwl(), and it passes arguments by name through
+   do.call(), so the reordering does not affect it.
+
+   'nyrs' divides each series by a smoothing spline (caps()) before
+   prewhitening, as COFECHA does with a 32-year spline. The indices are
+   the ones detrend(method = "Spline", nyrs = nyrs) gives, so
+   corr.rwl.seg(rwl, nyrs = 32) is the same as detrending first and
+   passing the indices. It cannot be combined with the Hanning filter
+   'n'. Unlike detrend(), a spline that is not all positive stops with
+   the series named, rather than falling back to the mean for that one
+   series, and so does a series with internal NA.
+
+   'ar.order.max' limits the order of the AR model used to prewhiten.
+   The request behind 'nyrs' was to lose fewer years at the start of
+   each series, and the spline does not do that by itself: the years
+   lost at the start equal the AR order, and AIC picks a high order for
+   a spline-filtered series. On co021, ca533, gp.rwl and wa082 the
+   median years lost with nyrs = 32 is 10 to 25.5, against 4 to 15
+   with the old default. With nyrs = 32 and ar.order.max = 3 it is 1 to
+   3.
+
+   corr.rwl.seg(), corr.series.seg() and xskel.plot() each had a local
+   variable called 'nyrs' holding the number of years. In
+   corr.rwl.seg() and xskel.plot() it was assigned before the
+   normalizing step and would have overwritten the new argument: every
+   call would have been divided by a spline with the number of years as
+   its rigidity, whether or not 'nyrs' was set, and a call with 'n' set
+   failed with 'n' and 'nyrs' both set. This was caught during
+   development and never released. The local is renamed 'n.yrs' in
+   corr.series.seg() and xskel.plot(), and removed from corr.rwl.seg(),
+   where it was not used. test-normalize.R checks that the arguments
+   arrive intact.
+
+   The corr.rwl.seg() example that detrended with a spline passed
+   'plot = FALSE', which is not an argument, so it plotted anyway. It
+   now uses 'nyrs' and 'make.plot = FALSE'.
+
+File: read.tucson.R, rwl.check.R, tests/testthat/test-read.tucson.R
+-----------------------------------------------------------------
+ - read.tucson() no longer drops a series in silence.
+
+   Every refusal in the reader works one cell at a time: a value that
+   cannot be read becomes NA, and the NA rows are then filtered out
+   before the data is cast to wide. A series whose every cell was
+   refused loses every row it had, so no column is ever created for it.
+   The file names the series, the reader read its lines and refused
+   each of them for a stated reason, and the caller got an object with
+   one fewer series in it and nothing anywhere saying which one left.
+
+   can697 is the case: 94 series in the file, 92 in the returned
+   object, 27 warnings about decade lines, and not one word about B22B1
+   or B22B1b. Which two had gone missing was something the caller had
+   to work out by counting columns against the file. can712 is the same
+   shape, 74 series returned of 78.
+
+   The per-line reasons were already reported. What is added is the
+   consequence, which is the part that cannot be reconstructed from the
+   returned object: a SERIES_DROPPED event naming the series and how
+   many lines each had, and saying that they are not in what you were
+   handed. rwl.check() reports it as RWL_SERIES_DROPPED.
+
+   Worth recording how this survived a test suite that covers the
+   reader closely. The test for a line the reader cannot read asserted
+   all(is.na(r[["RH17A"]])) -- and RH17A is not in the object at all,
+   so that is all(is.na(NULL)), which is TRUE. The assertion passed on
+   the absence it was meant to rule out, and read as documentation it
+   said the silent drop was intended behaviour. It now asserts that
+   the series is absent and that the drop is reported.
+
+   Measured over the ITRDB clone, 10,162 files: two files were losing
+   a series in silence, can697 and can712, six series between them.
+   Both are in the 20 that would newly fail if COLUMN_LAYOUT and
+   PAST_COL72 became fatal, so if that change lands this check has
+   nothing left to fire on archive-wide. It keeps its place for the
+   NON_NUMERIC and NO_MEASUREMENT paths and for files outside the
+   archive, but it is not evidence for the severity change.
+
+ - read.tucson() reported a measurement split across column 72 on
+   lines where nothing was split.
+
+   The check exists for a measurement cut in half by the column
+   boundary: a digit in column 72 and another in column 73, so that
+   truncating at 72 eats a digit. mar047's TIZ19A 1900 line turns 116
+   into 11 that way, 1.16 mm reported as 0.11 mm.
+
+   The test for the column-72 side was made on a right-trimmed string,
+   so it asked whether the last non-blank character ANYWHERE in columns
+   1-72 was a digit. Data lines end in a measurement, so that is nearly
+   always true, and the predicate collapsed to "there is a digit at
+   column 73". A trailing per-line count column beginning at column 73
+   fired it with column 72 blank and nothing split at all -- which is
+   exactly the disposable overflow the check was written to ignore.
+   Now tested at the character that sits at column 72.
+
+   Measured over the ITRDB clone, 10,162 files: the false positive
+   occurs on one file, europe/bulg002t-noaa.rwl, whose column 72 is
+   blank, whose content ends at column 68 and which carries a 999 at
+   column 73. That file is one of the NOAA template tables that fail
+   for holding no measurements, so nothing that reads today changes.
+   PAST_COL72 fires on 6 files rather than 7, and the 20 files that
+   would newly fail if it and COLUMN_LAYOUT became fatal are the same
+   20 as before.
+
+ - The PAST_COL72 message no longer asserts that a digit was lost.
+
+   It said a measurement was "split across the boundary, so the
+   truncation at column 72 drops part of a number". That is one of two
+   readings and the line does not say which. Reading all six files in
+   the archive that raise it: in four the line really is misaligned and
+   the truncated value is out of range for its own series -- mex125's
+   NIH14B 1990 truncates 3380 to 338 among neighbours of 2570 to 6940.
+   In the other two, ok049 and ok049l, the ten fields are perfectly
+   aligned, the record is complete at column 72, the file pads every
+   other line to 82 columns with blanks (4,925 of 4,926 lines in
+   ok049), and one stray character sits past the boundary. There the
+   truncated value is the right one, and both readers already return
+   it.
+
+   The message now gives both readings, says the reader takes the
+   shorter one, shows what is past column 72 so the caller can see it,
+   and points at the neighbouring years as the way to tell. What
+   cannot be told from the file, it no longer claims.
+
+   This settled a severity question that was open. All four genuine
+   cases fail the column-conformance check on the same line and the two
+   stray-character cases do not, so COLUMN_LAYOUT catches every real
+   straddle in the archive and PAST_COL72 has no independent true
+   positive anywhere in 10,162 files. Making it fatal, as was proposed,
+   would refuse ok049 and ok049l -- 889 series between them -- on the
+   strength of two stray keystrokes, in the two cases where it is the
+   only voice and it is wrong. It stays a warning.
+
+ - read.tucson()'s refusal of a series terminated at two precisions
+   now says what is wrong with the file.
+
+   It said "core(s) kok3a have different precision flags", which is a
+   fact about a variable inside the parser. It does not say where in
+   the series the disagreement is, which two precisions are involved,
+   what reading the file anyway would cost, or what to do about it.
+
+   kyrg014's kok3a is the case and the only one in the ITRDB archive:
+   one ID entered as two records, 1642-1898 ending in -9999 and
+   1900-2005 ending in 999. Read as one series, one half comes out ten
+   times the size of the other. The refusal stays unconditional, and
+   should: there is no reading to hand back, and either choice produces
+   ring widths that are wrong by a factor of ten while looking
+   perfectly ordinary. What is added is the diagnosis -- the marker,
+   its year, both precisions, the cost of guessing, and the remedy,
+   which is to enter each record under its own series ID.
+
+ - The series recorded in read.tucson()'s provenance events was the
+   wrong one for every event raised while parsing a decade line.
+
+   Three events -- COLUMN_LAYOUT, NON_NUMERIC and NO_MEASUREMENT -- are
+   raised from inside a data.table j-expression. data.table evaluates j
+   once per group in one reused environment and writes each group's
+   column value into one reused vector, in place. Storing that vector
+   in the event row stored a reference to it, so every such row ended
+   up holding the last group's series id: can697's COLUMN_LAYOUT event
+   came back filed under the alphabetically last series in the file.
+
+   The message was right throughout, because paste0() had already
+   copied the characters into a new string. Only the structured field
+   was wrong, which is the field a sweep over many files filters on.
+   The values are now copied before they are stored.
+
+ - read.tucson() now reads a line whose year is not in columns 9-12,
+   instead of discarding it.
+
+   va024 is the case. Two of its lines write the id wider than the
+   eight characters the format allows, so the year lands at columns
+   13-16 and columns 9-12 are blank:
+
+     25B     1833   324   386   368      <- every other line
+     25B         1930   108    97    70  <- these two
+
+   The year field did not parse, so the lines were discarded with a
+   BAD_YEAR warning. They are the only lines for 25B's 1930s and 12A's
+   1940s, so the file came back with a ten-year hole in each of those
+   series where it plainly holds data -- twenty measurements.
+   read.tucson.legacy() loses them too, silently.
+
+   This is not the COLUMN_LAYOUT ambiguity and is not treated like it.
+   There, two readings of one line disagree and nothing says which was
+   meant. Here the fixed-column reading is not a reading at all, since
+   it yields no year, so there is one candidate and it is the one any
+   human makes at a glance. The recovery belongs with the dash and
+   bunched-number idioms rather than with guessing.
+
+   The predicate is narrow, because the cost of a wrong recovery is a
+   fabricated measurement. The id must start at column 1, which stops a
+   line with no id from having its first measurement read as the year;
+   the second token must be exactly four digits, so BC years, which sit
+   at columns 8-12, are left alone rather than rebuilt onto a layout
+   somebody chose; every later token must be an integer and there must
+   be between one and ten of them; and nothing may be too wide for the
+   grid. swe347's stray header line "swed347 3 Lie" fails three of
+   these at once and is still discarded. The event is YEAR_MISPLACED,
+   RWL_YEAR_MISPLACED in rwl.check(), and the report quotes the line
+   and the reading taken from it.
+
+   The line is rebuilt into canonical form rather than having its year
+   patched, because the tail parser reads columns 13-72: on a shifted
+   line the measurements are not there either. That also means the
+   recovery has to work from the untruncated line. It did not at first,
+   and va024 showed why within minutes of the code being written: the
+   record is pushed right, so its tenth measurement sits at columns
+   71-76 and truncation at column 72 had already taken it. Nine values
+   came back where the file holds ten. The overflow past column 72 is
+   now kept until after the head parse for exactly this. Keeping it
+   that long means the duplicate-line check names V1 rather than
+   comparing the whole row -- the same comparison it was already
+   making, since V1 and the overflow are the only columns the table has
+   at that point.
+
+   One known limit, recorded rather than papered over: a shifted line
+   that also carried a trailing per-line count column would read the
+   count as a measurement, because once the record is off its columns
+   nothing separates the two. No file in the archive has both at once,
+   and the ten-value ceiling rules out the common shape, a full decade
+   plus a count.
+
+   Measured over the ITRDB clone afterwards, 10,162 files: BAD_YEAR
+   falls from 2 files to 1 -- swe347's stray header line is now the
+   whole of it -- and YEAR_MISPLACED is va024 alone. Every other event
+   family holds exactly the files it held before, no file changed its
+   series count, none changed whether it reads or fails, and no file's
+   warning count moved.
+
+ - The worked example for SECOND_RECORD, in a comment, no longer
+   exists in the data.
+
+   The comment cites az621's FR-001 and FR-002 sharing a line because
+   a line break is missing. The archive copy of az621 now holds exactly
+   one line longer than 72 characters and that line is the site header;
+   the file reads clean, with no warning. Whether NOAA re-issued it or
+   the copy the comment was written against differed cannot be told
+   from here, so the comment now says what is true and does not guess
+   at the cause.
+
+   This matters beyond tidiness. Archive-wide SECOND_RECORD fires on 8
+   files and all 8 are the europe/*-noaa.rwl template tables, which are
+   refused anyway for holding no measurements. The family therefore has
+   no worked example in a file that reads, which is worth knowing
+   before its severity is settled on the strength of one.
+
+File: encoding.R (new), read.rwl.R, read.tucson.R, read.sheet.R,
+      rwl.check.R, NAMESPACE, tests/testthat/test-encoding.R (new),
+      man/read.tucson.Rd, man/read.sheet.Rd
+-----------------------------------------------------------------
+ - The readers no longer die on a file that is not valid UTF-8, and
+   read.tucson()'s encoding argument now does something.
+
+   A single accented byte anywhere in the first 30 lines of a file --
+   an investigator's name in a header comment, which is the ITRDB norm
+   -- killed all three of the new readers, and killed them badly.
+   read.rwl(fname) died in sniff.rwl(), at trimws(), with "input string
+   3 is invalid UTF-8", before a reader had even been chosen.
+   read.tucson() died inside data.table with "invalid multibyte string,
+   element 3". read.sheet() died at the BOM strip. None of the three
+   messages named the file, the line or the cause, none of the files
+   contained a single non-ASCII ring width, and read.tucson()'s
+   encoding argument -- the obvious remedy -- was accepted and then
+   warned to be ignored. read.sheet() had no such argument at all.
+
+   Note what was NOT wrong: nothing returned mojibake or a wrong
+   measurement. It crashed. The defect was the diagnosis, not the
+   safety, so the loudness is kept and the explanation added.
+
+   Encoding is now resolved in three tiers, in encoding.R, shared by
+   sniff.rwl(), read.tucson() and read.sheet() so that all three say the
+   same thing about the same file:
+
+     1. Is it valid UTF-8? A decision, not a guess -- UTF-8 is
+        self-validating, and ASCII passes -- so virtually every file
+        takes this path and nothing is reported.
+     2. Not UTF-8, and encoding was supplied? Use it, and record an
+        ENCODING_DECLARED note. A declared encoding that does not fit
+        the file is an error, not a transcode into replacement
+        characters.
+     3. Not UTF-8, nothing supplied? Read as latin1, record an
+        ENCODING_ASSUMED event, and warn with the line number and the
+        decoded text the assumption produced. strict = TRUE makes it an
+        error.
+
+   read.sheet() gains an encoding argument to match. Both events are in
+   rwl.check.catalogue(), so a sweep over an archive can count them.
+
+   The fallback guesses rather than detecting, and that was measured
+   rather than assumed. stringi is already an Import, so ICU's charset
+   detector was free to use, and it does not work on this corpus: it is
+   a byte-frequency language model needing a volume of non-ASCII text
+   that a file of ring widths never has. On a rwl that is ASCII apart
+   from one accented name it scored the right answer at 0.16 and ranked
+   UTF-16BE alongside it; on a cp1252 file and on a latin2 file the
+   right answer was not in its top three at all. Only on dense prose
+   (480 non-ASCII bytes of French) did it return a usable 0.76. Wiring a
+   0.16-confidence guess into a decision behind a confident-looking API
+   is precisely the plausible-looking garbage this package refuses to
+   produce, so the detector is used only to enrich a message, never to
+   decide, and stays quiet below 0.7. It also reports the charset only,
+   not the language: at 0.5 it volunteered "language da" for a German
+   name.
+
+   latin1 is the fallback because two properties matter more than being
+   right. It is total -- all 255 bytes decode, so it can never fail --
+   and it is lossless, the round trip being byte-identical, so a wrong
+   guess discards nothing and the file can be re-read with encoding
+   set. The usual alternatives destroy the byte for good: iconv(sub="")
+   turns "M\xfcller" into "Mller" and sub="?" into "M?ller".
+
+   One structural note. In read.tucson() the validity TEST runs on what
+   fread() already returned, so a UTF-8 or ASCII file pays one vectorised
+   call and takes the old fread(fname) path bit-for-bit unchanged. The
+   conversion, however, re-reads with readLines(), because fread() was
+   given blank.lines.skip = TRUE and an index into its result is not a
+   line number in the file: converting in place reported "line 3" for
+   what was line 5 of a file with two blank lines above it. A message
+   that confidently names the wrong line is worse than one that names
+   none.
+
+   read.fh() gets the same treatment and an encoding argument. This is
+   the format where it matters most in practice: Heidelberg files are
+   favoured in European dendroarchaeology, their HEADER blocks are full
+   of free text -- site, species, project and operator names -- and that
+   text is typed in German, Czech and Polish on machines that were not
+   writing UTF-8. A single umlaut in a Location field used to take
+   read.fh() out at its first grep() with "input string N is invalid in
+   this locale". read.fh() keeps no provenance record, so the tiers
+   report through plain conditions there: a declared encoding is obeyed
+   silently and an assumed one warns.
+
+   read.crn() and read.tucson.legacy() already honoured encoding and are
+   unchanged. read.tridas() is deliberately untouched: it parses through
+   libxml2, which reads the encoding from the XML declaration and
+   transcodes to UTF-8 itself. A declared ISO-8859-1 TRiDaS file already
+   reads correctly, and undeclared 8-bit bytes are already rejected by
+   the parser, so a check of our own would only break working files.
+   read.compact() does not have the check.
+
+File: read.rwl.R, tests/testthat/test-sniff.rwl.R, man/read.rwl.Rd
+-----------------------------------------------------------------
+ - Format detection for read.rwl(format = "auto") is now its own
+   function, sniff.rwl(), and has its own tests.
+
+   It was untestable where it was. The only way to ask what dplR thought
+   a file was had been to read the file and see which reader's output
+   came back, which conflates a detection bug with a parsing bug and
+   requires a fixture to be a valid file of its type before the question
+   can even be put. None of the fixtures in test-sniff.rwl.R is a valid
+   file of anything.
+
+   Pulling it out found a bug. The test for a csv fired on ANY comma in
+   lines 2-21. It skipped line 1 so that a Tucson header carrying a
+   comma would not be read as a csv (issue #16), but that fixed only the
+   header case: a Tucson file with a comma anywhere BELOW line 1 -- a
+   note in a series field -- was still detected as a csv and handed to
+   read.sheet(), which then refused it. Detection now asks whether every
+   line splits into the same number of fields, which a stray comma in
+   prose does not, so the Tucson cases are excluded on better grounds.
+   The old and new rules were compared directly on that file to confirm
+   it rather than reasoned about.
+
+   The sheet test also reuses read.sheet()'s own separator detector
+   rather than carrying a second, worse implementation of the same
+   question.
+
+   A NOAA/NCEI template is now named by the detector, so read.rwl() says
+   what the file is instead of handing it to read.tucson() to fail on.
+   auto still looks for commas only: a tab separated file may be a NOAA
+   template whose header went unrecognised, and that is not a guess for
+   a dispatcher to make. format = "sheet" with a sep argument is one
+   argument away.
+
+   sniff.rwl() returns the evidence for its answer as well as the
+   answer. When detection picks the wrong reader the useful question is
+   what it saw, and nothing could answer that before.
+
+File: read.rwl.R, write.rwl.R, man/read.rwl.Rd, man/write.rwl.Rd,
+      tests/testthat/test-write.sheet.R
+-----------------------------------------------------------------
+ - read.rwl() and write.rwl() take format = "sheet", which is the name
+   of the thing: the reader is read.sheet() and the format value now
+   says so, as every other one does.
+
+   "csv" stays as a synonym. It has been a valid value of read.rwl()'s
+   format since long before read.sheet() existed and cannot be taken
+   away from anyone. It is also the less accurate of the two now:
+   read.sheet() reads tab, semicolon and pipe separated files, so
+   format = "csv" with sep = "\t" is a perfectly ordinary call and
+   reads oddly. New code should say "sheet".
+
+   The detection line in format = "auto" now reads "Detected a comma
+   separated sheet", which is what it detected -- auto still looks for
+   commas only, deliberately, since a tab separated file may be a NOAA
+   template and that guess is not one to make in a dispatcher.
+
+File: read.sheet.R, write.sheet.R, man/read.sheet.Rd, man/write.sheet.Rd,
+      tests/testthat/test-read.sheet.R, tests/testthat/test-write.sheet.R
+-----------------------------------------------------------------
+ - read.sheet() and write.sheet() handle comma, tab, semicolon and pipe
+   separators and either decimal mark. Each of the four round trips
+   ca533 identically, both with the separator given and with it
+   detected. A semicolon separated file with decimal commas -- the
+   European Excel default, and a recurring source of confusion for those
+   users -- now reads without any argument at all.
+
+   The separator is detected by consistency rather than frequency. A
+   comma count is easy to fool, since a species note or a header line
+   holds commas and no structure, whereas a real separator gives every
+   line the same number of fields; among the candidates that manage
+   that, the one carving the file into the most fields wins, which is
+   what keeps a semicolon file with decimal commas from being read as
+   twice as many comma-separated columns.
+
+   Two things the counting has to get right, both found by tests rather
+   than by reasoning. It counts the separator instead of splitting on
+   it, because strsplit() discards trailing empty fields: a sheet where
+   one series ends before the others -- which is most collections --
+   then looks inconsistent line to line and no separator is found at
+   all. And it blanks quoted spans before counting, because a series id
+   may legally contain the separator, in which case the header line
+   carries one more comma than every data row.
+
+   The detected separator and decimal mark are recorded in the
+   provenance record, as SEP_GUESS and DEC_COMMA, but they do not warn
+   and strict does not escalate them. They are decisions the reader
+   made, not defects in the file, and sep = NULL is the default -- so
+   warning would put a warning on every ordinary call.
+
+ - The NOAA guard is now independent of comment.char. It shipped in
+   place before tab support for the reason that matters here: a NOAA
+   template file is a commented metadata block above a tab separated
+   data table, and as of this release that table parses perfectly well.
+   Reading one would return the ring widths and silently discard the
+   coordinates, species, investigators and DOI above them. The guard
+   scans the file's leading lines rather than the parsed comment block,
+   so someone reading with comment.char = "" cannot slip past it, and it
+   is tested against a tab separated NOAA fixture under both settings.
+
+File: read.sheet.R, write.sheet.R, man/read.sheet.Rd, man/write.sheet.Rd,
+      tests/testthat/test-read.sheet.R, tests/testthat/test-write.sheet.R
+-----------------------------------------------------------------
+ - read.sheet() and write.sheet() gain long = TRUE, for "long" or
+   "tidy" files of series, year, value triples.
+
+   Both sides gained it together rather than only the reader. Long is
+   the layout that arrives FROM somewhere else -- a database export, a
+   collaborator's script -- so reading it is the half that earns its
+   keep, and pivoting one into a valid rwl is the step people get wrong.
+   But with a reader and no writer the long path could only have been
+   tested against hand-built fixtures, which tests the fixture as much
+   as the code. With both, ca533, co021 and nm046 each survive
+   write.sheet(long = TRUE) followed by read.sheet(long = TRUE)
+   identically, the same way they do wide.
+
+   Long columns are taken by position, which is what write.sheet()
+   emits. If the header names all three of series, year and value, in
+   any case and any order, the names win instead: a file from elsewhere
+   need not be in our order. Anything in between is position.
+
+   On read, the year span runs from the earliest to the latest year in
+   the file, so a year no series measured comes back as a row of NA and
+   is reported -- years with no data at all break several dplR
+   functions, and in the wide layout that same file would have carried
+   an explicit blank row. One series may hold only one value per year;
+   in the wide layout that is impossible by construction, here it is
+   checked.
+
+ - A note on what long format can and cannot represent, because the
+   obvious statement of it is wrong. A year in which every series is NA
+   has no rows in a long file, but only a LEADING or TRAILING such year
+   is actually lost: an interior one survives, because the reader
+   rebuilds the span from the earliest and latest year present and the
+   year reappears as a row of NA exactly where it was. Only an edge year
+   has nothing outside it to pin the span. write.sheet(long = TRUE)
+   therefore warns for edge all-NA years and stays quiet for interior
+   ones, rather than warning about every case and crying wolf on the
+   ones that round trip perfectly well.
+
+File: write.sheet.R, write.rwl.R, man/write.sheet.Rd, man/write.rwl.Rd,
+      tests/testthat/test-write.sheet.R
+-----------------------------------------------------------------
+ - There is a new writer, write.sheet(), the other half of read.sheet().
+   write.rwl() gains format = "csv", which dispatches to it and, like
+   every other branch of that switch, returns fname.
+
+   A csv has no format specification to conform to, so every default is
+   a decision rather than a reading of somebody's spec. The one that
+   earns its keep is prec. A ring width read at 0.001 mm is a double,
+   and writing it with R's default formatting puts 0.5670000000000001 in
+   the file -- ugly, and a lie about how precisely the ring was measured.
+   prec = NULL reads the precision back off the provenance record that
+   read.sheet() and read.tucson() attach, falling back to inferring it
+   from the data. This is the first thing to make practical use of that
+   record.
+
+   A derived precision is checked against the data before it is used and
+   a given one is not, which is the right way round and easy to get
+   backwards. rwl.granularity() rounds to three decimals before taking
+   its gcd, so on an object holding something finer it answers 0.001 and
+   rounding there would discard real digits; provenance can be stale for
+   the same reason, since it describes the file the object was read from
+   and the object may have been through arithmetic since. Neither is an
+   instruction from the caller, so if rounding would lose data the file
+   is written at full precision with a warning. A prec passed explicitly
+   IS an instruction and is obeyed: prec = 0.1 rounds. Unlike
+   write.tucson(), prec is not restricted to 0.01 and 0.001 -- that
+   restriction belongs to the decadal format's six-column field and
+   two-valued flag, and a csv has neither.
+
+   A ring width of zero is written as a zero and a missing value as an
+   empty cell. Those are different statements about a tree in a year and
+   are never written the same way. Trailing zeros are kept, so at
+   prec = 0.001 a width of 0.51 is written 0.510. Series ids are written
+   verbatim, quoted with the ordinary csv escape if one contains the
+   separator or a quote.
+
+   The wide round trip is exact: ca533, co021 and nm046 each survive
+   write.sheet() followed by read.sheet() identically. Provenance is
+   dropped from both sides before comparing, not just from the object
+   that came back -- the stored datasets carry a record of their own,
+   and in any case provenance describes the file an object was read
+   from, so a fresh read of a freshly written file legitimately has a
+   different path and a different reader. The data is what must survive.
+
+   This release writes the wide, comma separated layout. Long format and
+   separators other than the comma refuse, matching read.sheet(): a tab
+   file that this package cannot read back is worse to ship than a clear
+   refusal.
+
+File: read.sheet.R, csv2rwl.R, read.rwl.R, man/read.sheet.Rd,
+      man/read.rwl.Rd, tests/testthat/test-read.sheet.R
+-----------------------------------------------------------------
+ - There is a new reader for spreadsheet-shaped ring width files,
+   read.sheet(). Years down the rows, series across the columns, years
+   in the first column -- the layout people actually have in Excel.
+
+   It replaces csv2rwl(), which is deprecated and now forwards to it.
+   The problem with csv2rwl() was not that it was small; it was that it
+   was unverified. It set class "rwl" directly, which routed around
+   as.rwl() and its requirement that the row names be consecutive
+   integers, so it accepted files and returned objects that were wrong
+   in ways nothing downstream detects: a year column running 1901, 1902,
+   1905 was taken whole and time() then reported a discontinuous span
+   for the life of the object; a stray text column was carried into the
+   rwl and sat there until some later function died on it, far from the
+   cause; and series ids went through read.table(check.names = TRUE), so
+   "1A" came back as "X1A" and "LF-2B" as "LF.2B", silently. Series ids
+   are data, and a reader that alters them without saying so is losing
+   data.
+
+   read.sheet() therefore checks more than read.tucson() does, not less:
+   a Tucson file at least has a format to violate, while a sheet has no
+   discipline beyond what the person who saved it happened to do. Years
+   must be whole, ascending, unique and consecutive; every column after
+   the first must be numeric, and offending cells are named rather than
+   the whole column being called text; ids are read verbatim, with a
+   stripped byte order mark or a resolved duplicate reported and
+   recorded rather than done quietly. Duplicated ids are renamed and
+   recorded, as read.tucson() does, instead of stopping.
+
+   It returns the same nine-field provenance record as read.tucson(), in
+   the same shape and with the same event ids where a condition means
+   the same thing, so nothing downstream has to ask which reader made an
+   object. Precision is inferred from the data rather than read off a
+   flag, since a sheet carries none.
+
+   A NOAA/NCEI template file is refused rather than half-read. Those are
+   a commented metadata block above a tab separated data table, and that
+   table is exactly the shape this reader is built for -- so a reader
+   that skipped comments in the ordinary way would parse one and
+   silently discard the coordinates, species, investigators and DOI. The
+   refusal is in place now, before tab support arrives, because it has
+   to be there before the parsing can reach those files rather than
+   after.
+
+   This release reads the wide, comma separated layout. Long format and
+   separators other than the comma refuse with a message naming what
+   they are waiting on, rather than doing something adjacent.
+
+ - csv2rwl() is deprecated as of 1.8.0. It warns on every call rather
+   than once per session, which is not lifecycle's default: this
+   deprecation changes what the function accepts, not just its name, so
+   someone reading a directory of sheets in a loop would otherwise get
+   one warning and then silence while individual files were refused. A
+   file that csv2rwl() used to read may now stop with an error. That is
+   the deprecation working -- the object it returned for those files was
+   invalid. There is deliberately no csv2rwl.legacy():
+   read.tucson.legacy() exists because the old reader's behaviour is
+   different and occasionally wanted, which is not the case here.
+
+ - read.rwl() now calls read.sheet() for format = "csv" and for csv
+   files found by format = "auto", so a user who never typed csv2rwl()
+   is not told it is deprecated.
+
+File: Extract.rwl.R, man/Extract.rwl.Rd, tests/testthat/test-Extract.rwl.R
+-----------------------------------------------------------------
+ - There is now a `[` method for rwl objects. Subsetting used to fall
+   through to `[.data.frame`, which kept the class and then did two
+   things wrong with it, and left a third undone.
+
+   It dropped the provenance record. read.tucson() attaches what it saw
+   to the object, and any attribute `[.data.frame` does not know about
+   goes on a column subset, so cutting a collection down to a few series
+   threw away the header, the precisions, the gaps and, worst of all,
+   the renames -- which exist nowhere else, so a subset holding a
+   renamed series carried an id that appears in no file and nothing left
+   to say so. The record now travels with the data and is cut down to
+   fit: series-level rows are kept for the series that remain, gaps
+   outside the years that remain are dropped, mixed.precision is
+   recomputed, and a subset element records the series and the first and
+   last year in hand, with all.series saying whether the file's full set
+   of series is still there. Anything that cannot be matched by name is
+   dropped rather than carried, so a record never describes series that
+   are not in the object.
+
+   And it did not check the years. An rwl object promises one row per
+   year in order, and every function that reads a date off a row name --
+   time(), plot(), detrend(), chron(), rwl.stats(), the crossdating
+   functions -- assumes the next row is the next year. ca533[c(1, 5, 9), ]
+   returned an object of class rwl whose years were 626, 630 and 634,
+   and all of those then read it as three consecutive years beginning in
+   626, silently. When row subsetting leaves years that are not
+   consecutive and increasing -- rows taken from the middle, repeated,
+   or reversed -- the result is now returned as a plain data.frame with
+   a warning saying what it would have broken. No values change; what is
+   withdrawn is the claim that the result is a set of dated series. A
+   run of years, which is what head(), tail(), subset() and
+   common.interval() produce, is unaffected and stays an rwl object.
+
+ - Selecting series now trims the years that the remaining series do
+   not cover. Collections are ragged, so a subset of the series nearly
+   always leaves empty years at one or both ends: ca533[, 1:3] used to
+   span 626-1983, because one of the 31 series it dropped reached back
+   to 626, and every summary of the result then described a span that
+   nothing in it was measured over. Only the leading and trailing empty
+   years go; an empty year inside the span stays, since taking it out
+   would leave the years no longer consecutive. A subset in which
+   nothing at all is measured is left whole rather than reduced to
+   nothing, and rwl.check() reports it.
+
+   The trimming happens only where a series actually went away and the
+   call does not index rows. Name years -- x[i, ], x[i, j], head(),
+   common.interval() -- and exactly those rows come back, empty or not:
+   a year window is how an rwl object gets lined up against something
+   else, and quietly returning fewer rows than were asked for would put
+   that alignment out by however many years happened to be empty at the
+   edge. A call that keeps every series, such as the reordering
+   x[, order(...)] that xdate.floater() does before it draws its
+   segment plot, has dropped nothing to trim for and leaves the years
+   alone. Drop series and you
+   get the years the rest of them cover. A single series
+   taken with drop = TRUE is a numeric vector, which carries no years,
+   so it is returned at full length and still lines up with the object
+   it came from; drop = FALSE gives a trimmed one-series rwl object.
+
+   common.interval() is unaffected and is still the way to cut a
+   collection down to the years its series share, which is a different
+   question from the years they cover between them.
+
+ - There is a subset() method for rwl objects. subset.data.frame()
+   worked already -- it ends in x[r, vars, drop = drop], which reaches
+   the method above -- but it always passes a row index, so
+   subset(x, select = 1:3) would have kept the empty years that
+   x[, 1:3] trims. The method passes a row index only when the call
+   made one, so the two agree.
+
+File: data/ca533.rda, data/co021.rda, data/nm046.rda, data/wa082.rda,
+       man/ca533.Rd, man/co021.Rd, man/nm046.Rd, man/wa082.Rd
+-----------------------------------------------------------------
+ - The four data sets that come from the ITRDB now carry the provenance
+   record described below, so they name the archived file they were read
+   from, the precision they were measured at, and, for wa082, the one
+   interior gap the old reader filled with a zero. The measurements are
+   unchanged: each was checked against its archived file first, and the
+   record was attached to the shipped values rather than replacing them.
+   Each help file gained an example showing how to read it.
+
+   anos1, gp.rwl and zof.rwl are not from the ITRDB and are unchanged.
+   Three of the four ITRDB files carry no header at all -- ca533, co021
+   and nm046 begin at the first data line -- so their record has an empty
+   header, which is what the files say.
+
+File: read.tucson.R, man/read.tucson.Rd
+-----------------------------------------------------------------
+ - read.tucson() now records what it saw and attaches it to what it
+   returns, as attr(x, "dplR.provenance"). It holds the header lines, the
+   precision each series was measured at and whether the file mixes them,
+   any series the reader renamed as old and new, the interior gaps and
+   what the file held at each, and one row per recoverable problem found
+   while parsing, each under a stable event id.
+
+   All of this was computed and thrown away. Everything the reader
+   noticed became a message and then nothing, so rwl.check() had to
+   reopen the file to recover a fraction of it, and the parts that are
+   not in the file in any readable form could not be recovered at all.
+   The clearest of those is renaming: where a file gives two cores the
+   same id, the reader renames one, and after that the object carries a
+   series name that appears nowhere in the file, with nothing to say so.
+
+   It is an attribute rather than a changed return value, so read.rwl()
+   and existing callers are untouched. R drops it on column subsetting
+   and in functions such as detrend(), which is the safe direction:
+   provenance describing 43 series would be wrong on a 3-series subset,
+   so it goes absent rather than stale.
+
+ - The interior-gap runs are now worked out whether or not verbose is
+   set. They were built inside the verbose branch, so
+   read.tucson(verbose = FALSE) would have returned a provenance record
+   claiming the file had no gaps. A record must not depend on a display
+   setting.
+
+ - No timestamp is recorded. Stamping the read time was tried and
+   removed: it made two reads of one file unequal, so all.equal() on the
+   objects stopped working and any comparison of a fresh read against a
+   stored one always showed a difference.
+
+File: caps.R, man/caps.Rd
+-----------------------------------------------------------------
+ - caps() now stops when given a series containing NA. It used to carry
+   the NA through the spline and return a full-length vector of NA, which
+   looks like an answer and is not: a caller dividing by it gets a series
+   of NA and no indication why. A smoothing spline through a series with
+   missing values is not defined, and the caller is the one who has to
+   decide what to do about the gap. This was documented behaviour, so the
+   help file and its example have been updated.
+
+ - The caps() example still described the default as a 2/3 spline and
+   computed 2/3 of the series length for its legend, though the default
+   became 32 in version 1.7.8. It now says 32.
+
+File: rwl.check.R, rwl.report.R, NAMESPACE, man/rwl.check.Rd,
+       tests/testthat/test-rwl.check.R
+-----------------------------------------------------------------
+ - New function rwl.check(), with a new class of the same name, plus
+   rwl.check.control(), rwl.check.catalogue(), and print, summary and
+   as.data.frame methods. Where rwl.report() describes a collection for
+   a reader, rwl.check() looks for defects and returns them as rows, so
+   that examining one file and sweeping an archive are the same
+   operation. as.data.frame() gives one row per finding; summary() gives
+   one row per file with a count column per check, and those rows rbind
+   across files into a triage table.
+
+   Every finding carries a stable check ID and a severity of error,
+   warning or note. rwl.check.catalogue() lists them. The IDs are meant
+   as a contract: they are what a sweep filters on and what two runs are
+   compared by.
+
+   No check can stop the report. rwl.report() dies outright on a
+   single-series collection, on a zero-variance series, and on series
+   that do not overlap, because interseries.cor() throws; those are
+   exactly the files worth looking at. Every check in rwl.check() runs
+   inside tryCatch() and a check that fails becomes a finding.
+
+   A "provenance" group reads read.tucson()'s record and reports what no
+   amount of looking at the file or the data could show, including
+   RWL_ID_RENAMED, RWL_MIXED_PRECISION, RWL_YEAR_CLASH and
+   RWL_COLUMN_LAYOUT. The group is silent for an object that carries no
+   such record, including one read by read.tucson.legacy().
+
+   Checks that nothing in dplR previously made: series misdated by a
+   whole number of years (found by cross-correlating each series against
+   a master over a range of lags); a series archived twice under two
+   IDs; constant stretches standing in for measurements; series ids that
+   break the file's dominant pattern or carry a different site code; and,
+   when given a path rather than an object, line endings, stray tabs,
+   non-ASCII bytes, and the span declared in the ITRDB header against the
+   span the measurements actually cover.
+
+   The crossdating checks run on data high-pass filtered with caps() at
+   the COFECHA stiffness of 32 years, so they agree with corr.rwl.seg()
+   and detrend(method = "Spline") rather than inventing their own idea of
+   a common signal. Correlating raw ring widths measures the agreement of
+   age trends instead: on wa082 the raw and filtered measures agree at
+   only r = 0.15, and filtered, the correlation tracks interseries.cor()
+   at r = 0.90.
+
+   A series with a gap inside its measured span cannot be detrended and
+   is reported as RWL_UNCHECKABLE rather than being filtered across the
+   gap, which would fit the curve to a series that was never measured.
+
+   They also ask whether a series fits the collection it is in rather than
+   whether it clears a fixed correlation, because what counts as a good
+   correlation is a property of the site. Over a 1,000-file ITRDB sample a
+   fixed cut at 0.2 spent 44% of its flags on series that were merely in
+   low-correlation collections, and said nothing about 556 obvious
+   outliers in 301 files. Judged against its own collection the check
+   flags a comparable number of series but no longer depends on series
+   length, and fires more often in well-dated collections than in loose
+   ones, which is the right way round.
+
+   A collection with little common signal is reported once, as
+   RWL_WEAK_COLLECTION and as a note. Some collections legitimately have
+   little of it -- ecological samples taken for growth rather than for a
+   climate signal -- so it is not a fault, but it decides whether the
+   series can be crossdated or carry a chronology.
+
+   Thresholds were calibrated on a 1,000-file sample of the ITRDB. At the
+   defaults 3.8% of files raise an error, 36% raise a warning and 62% are
+   clean.
+
+File: man/wa082.Rd
+-----------------------------------------------------------------
+ - Documented that wa082 holds a zero for series 712011 in 1900, where
+   the source file records -999, i.e. no measurement. The data set was
+   built with the old reader, which filled interior gaps with zero. The
+   values are unchanged, for continuity; the help file now says so and
+   notes that read.tucson(fill.internal.NA = 0) reproduces them.
+
+   The other data sets were checked against their sources at the same
+   time. ca533, co021 and nm046 contain no interior gaps at all, so the
+   reader change does not affect them, and all three still match their
+   archived files exactly. anos1 and zof.rwl contain no zeros and so
+   cannot be carrying a filled gap. gp.rwl is not from the ITRDB and has
+   no file to check against.
+
+File: rwl.report.R, man/rwl.report.Rd
+-----------------------------------------------------------------
+ - rwl.report() says when a file carried no header rather than omitting
+   the site line. Three of the four ITRDB collections shipped with dplR
+   begin at their first data line, and silently dropping the line read as
+   though the site were unknown or as though something had failed.
+
+ - rwl.report() no longer says interior gaps were filled when the file
+   has no interior gaps. The fill setting is recorded whether or not it
+   did anything, and reporting it unconditionally stated something untrue
+   about the data.
+
+ - rwl.report() opens with a header naming the file, the site and species
+   from the ITRDB header, the declared precision, and the span the header
+   claims -- worth seeing beside the span the data covers, since cana209
+   declares 1459-1960 and measures 1713-2001. It also notes when the
+   reader renamed a series, so the ids in the report are not the file's,
+   and when interior gaps were filled. It is taken from the provenance
+   record, so an object without one is reported exactly as before.
+
+File: read.tucson.R
+-----------------------------------------------------------------
+ - The header kept in the provenance record is taken from the lines as
+   read, not after truncation at column 72. The ITRDB header carries its
+   declared span at about columns 68 to 77, so truncating lost the end
+   year: cana209's header came back reading 1459 with no second year,
+   which was the one thing it was being kept for.
+
+File: rwl.report.R
+-----------------------------------------------------------------
+ - RWL_INTERNAL_NA carries the consequence, not just the fact. An
+   interior gap is not a fault -- the file records no measurement for
+   those years, which is worth keeping -- but it decides what can be done
+   next, so the finding names the functions that will fail on it and
+   points at fill.internal.NA(). It is reported once per series rather
+   than once per gap.
+
+ - rwl.report() failed to report internal NA values, missing rings,
+   consecutive zeros, and small and large rings whenever every series in
+   the object produced the same number of hits. The per-series lists were
+   built with apply(), which simplifies its result to a vector or matrix
+   in that case, and the years were then recovered from names that
+   simplification had discarded. The commonest instance was the plainest
+   one: a single series with a single internal NA, where every series
+   returns one value, which reported "None". Rebuilt with lapply() and an
+   explicit year lookup.
+
+ - rwl.report() reported allZeroYears as row indices rather than years.
+   On co021 it gave 320, 331, 409 and 410 for the years 1495, 1506, 1584
+   and 1585.
+
+ - The count of missing rings was NA, printing "Number of missing (0)
+   rings: NA (NA%)", for any collection with no zeros at all. It was
+   read out of a table() by name, and the name is absent when the count
+   is zero. cana209 is such a file.
+
+ - Fixed the run-start index in the consecutive-zeros helper, which was
+   wrong for a run beginning at the first ring of a series.
+
+File: read.tucson.R, read.tucson.legacy.R, read.rwl.R, NAMESPACE,
+       DESCRIPTION
+-----------------------------------------------------------------
+ - Replaced read.tucson() with a new implementation, originally written
+   by Hung Nguyen and reworked by Andy Bunn. The previous reader is
+   retained unchanged as read.tucson.legacy(), following the naming of
+   glk.legacy() and rwi.stats.legacy(). read.rwl() routes to the new
+   reader for format = "tucson" and for auto-detection.
+
+ - IMPORTANT: interior gaps are no longer filled with zero. Where a file
+   records no measurement for a stretch of years inside a series, the
+   old reader silently wrote zeros in the C readloop. A ring width of
+   zero means a locally absent ring, which is a real observation about a
+   tree in a year; a gap means the ring was not measured, which is a
+   statement about the data. The reader no longer substitutes one for
+   the other. The new fill.internal.NA argument controls this, and
+   fill.internal.NA = 0 reproduces the old values exactly.
+
+   Note that detrend() and other functions that reject NA inside a
+   series will fail on data with interior gaps. Such gaps must now be
+   filled deliberately rather than by the reader's default.
+
+ - The new reader also: reads files the old one refuses; reports
+   malformed lines rather than guessing at them, returning a line as NA
+   when its fixed-width and whitespace readings disagree; reports
+   repeated series IDs and renames them when their records overlap,
+   instead of silently welding them into one series; expands tab
+   characters to 8-column stops before measuring any column position;
+   and determines the header and the column layout per line rather than
+   per file.
+
+ - Determining the column layout per line means years before -999 and
+   8-character series IDs can occur in the same file, which the old
+   reader could not represent: it used the per-file 'long' switch, and a
+   mixed file was read wrongly whichever way that switch was set.
+
+ - New arguments: comment.char, fix.dup.char, fill.internal.NA, strict.
+   strict = TRUE turns every recoverable problem into an error so that a
+   pipeline can refuse a file rather than carry a warned guess forward.
+
+ - The header, long and encoding arguments are accepted and ignored, and
+   warn when supplied, so that existing code and read.rwl()'s
+   pass-through of ... do not fail with an "unused argument" error. The
+   first six arguments keep their old positions, so positional calls
+   still bind correctly. encoding is a genuine gap rather than merely an
+   unused argument: the new reader has no encoding handling and reads
+   the file as it stands. read.tucson.legacy() still honours it.
+
+ - Columns are returned in the order the series appear in the file.
+
+ - Added data.table to Imports. The reader is built on it, and the
+   importFrom(data.table, ...) block in NAMESPACE is load-bearing:
+   data.table's cedta() check decides whether `[.data.table` dispatches
+   correctly, and it answers on the basis of a package's imports. Remove
+   that block and every := in read.tucson() breaks silently.
+
+File: write.tucson.R
+--------------------
+ - write.tucson() now writes interior NA faithfully, so that a
+   read.tucson() -> write.tucson() -> read.tucson() cycle preserves the
+   gaps instead of re-introducing exactly the zeros the new reader's
+   default removes.
+
+   Years between a series' first and last measurement where the data hold
+   no value are written as -999, the negative value the Tucson format uses
+   to mark missing data, at both precisions. This is what prec = 0.01
+   already did; prec = 0.001 wrote 0 there, which claims a locally absent
+   ring where the data said the ring was not measured. Files with no
+   interior NA are written byte-for-byte as before, at both precisions.
+   Note that read.tucson.legacy(), and other dendrochronology programs,
+   read the sentinel back as a ring width of zero. A message is given
+   whenever gaps are written.
+
+ - New argument fill.internal.NA, the same argument with the same meaning
+   and the same NULL default as in read.tucson(). NULL invents nothing;
+   anything else is passed to fill.internal.NA() before the file is
+   written, so fill.internal.NA = 0 gives the old prec = 0.001 output and
+   "Mean", "Spline" and "Linear" interpolate.
+
+ - A series that is entirely NA is now skipped with a warning naming it.
+   Previously it produced "'from' must be a finite number" from inside
+   seq(), after the preceding series had already been written to the file.
+
+ - Series IDs keep their hyphens and underscores. write.tucson() removed
+   every character outside a-z, A-Z and 0-9, which is dplR's rule and not
+   the format's: the ITRDB description names only the columns a series ID
+   occupies and says nothing about its character set. Hyphens and
+   underscores are common in real IDs, do not disturb the fixed-width
+   layout, and are read back unchanged by read.tucson(), which read CC11-3
+   and wrote CC113.
+
+   The removal was not merely cosmetic. Shortening a name can collide with
+   a name that needed no change, and the duplicate pass then renames both:
+   a file holding CC1-1 and CC11 was written out as CC110 and CC111,
+   neither of which is an ID in the input.
+
+   New argument extra.chars names the characters allowed beyond
+   alphanumerics, defaulting to "-", "_" and ".". extra.chars =
+   character(0) restores the old rule. Whitespace and control characters are still
+   removed, and "#" is refused outright because it is read.tucson()'s
+   default comment.char and would make the whole line disappear.
+
+ - One position is exempt: a hyphen may not be the 8th character of a
+   series ID, because a minus sign in column 8 is what tells a 5-character
+   year before -999 from an 8-character ID. Such an ID is shortened by
+   that hyphen, with a warning. Only reachable with long.names = TRUE.
+
+File: helpers.R
+---------------
+ - fix.names() gained an extra.chars argument, empty by default, naming
+   characters to allow beyond a-z, A-Z and 0-9. write.tucson() passes "-",
+   "_" and "."; write.compact() keeps the default. Characters that cannot
+   be placed safely in a bracket expression for both regex engines the
+   function uses, along with whitespace and control characters, are refused.
+
+ - fix.names() now reports a renaming once, not three or four times. The
+   character-removal, over-length and duplicate conditions each used to
+   raise their own warning as they were found, so a single renamed series
+   could produce three warnings that between them never said which series
+   was renamed or what it became. They are now collected and reported in
+   one warning that gives both the reasons and the first few renamings as
+   old -> new, and points at mapping.fname for the full list.
+
+   That was least helpful in the case that matters most: a rename that
+   collides drags in a series the caller never touched, and that series
+   then leaves under a name appearing nowhere in the input.
+
+   The three old message strings are gone, so their Finnish translations
+   need regenerating.
+
+File: write.tucson.R
+--------------------
+ - An all-NA series is reported once for the whole file rather than once
+   per series. A data frame left empty by subsetting can have dozens of
+   such columns.
+
+File: read.tucson.R
+-------------------
+ - A stop marker now ends a record. Previously read.tucson() inferred that
+   one series ID held more than one record from file order alone: a new
+   block began only where the ID changed or the decade label failed to
+   advance. That caught a second record written out of order and missed an
+   identical one written in order, so the same structure was reported in
+   some files and passed over in silence in others. ut542 shows both
+   shapes: of eight series holding a mid-record -9999 followed by more data
+   under the same ID, only six were reported. The stop marker is the
+   format's own statement that a record has ended, so it is now what cuts
+   the block.
+
+   This changes no values and merges nothing differently -- ut542 returns
+   an identical object -- but the "entered as N separately terminated
+   records" report now fires consistently.
+
+ - Reworded that report. Entering one core as several terminated records
+   with gaps between them is allowable and usually deliberate; the old
+   wording said the reading was wrong, which overstated it.
+
+ - The verbose interior-gap list now prints one line per series rather than
+   one per gap, so its length matches the series count in the header above
+   it; the individual gaps are still given, on the series' own line. It is
+   also ordered to match the columns of the returned object rather than
+   alphabetically, so the list reads in the same order as the data.
+
+File: helpers.R
+---------------
+ - Softened the internal-NA warning in check.rwl(). It described internal
+   NAs as "not standard practice", which the new read.tucson() default now
+   contradicts: a gap where a file records no measurement is the correct
+   result, not a deviation.
+
+File: test-read.tucson.R, test-io.R
+-----------------------------------
+ - Added a test suite for the new reader. The existing read.tucson tests
+   in test-io.R were written against the old reader's behaviour and now
+   target read.tucson.legacy().
+
+File: helpers.R, NAMESPACE
+--------------------------
+ - Added check.rwl(), a new exported function that validates an object as
+   a proper rwl. If the input is not already class "rwl", coercion is
+   attempted via as.rwl(): on success a warning is issued; on failure a
+   single informative error is raised that describes both the class
+   problem and the structural reason coercion failed. After class
+   validation, check.rwl() warns about any internal NA values (NAs
+   sandwiched between real values within a series) and names the affected
+   series, directing the user to fill.internal.NA().
+
+File: as.rwl.R
+--------------
+ - Added a check that all columns are numeric. Previously as.rwl() would
+   accept a data.frame with character columns and silently assign the rwl
+   class to an invalid object.
+
+File: bai.in.R, bai.out.R, ccf.series.rwl.R, cms.R, common.interval.R,
+       corr.rwl.seg.R, corr.series.seg.R, detrend.R, i.detrend.R,
+       interseries.cor.R, pointer.R, rcs.R, rwl.stats.R, seg.plot.R,
+       series.rwl.plot.R, spag.plot.R, ssf.R, strip.rwl.R,
+       xdate.floater.R
+-----------------------------------------------------------------------
+ - Replaced ad-hoc rwl validation (bare is.data.frame() checks or
+   warning-only class checks) with check.rwl() at the top of each
+   function, providing uniform, informative validation across all
+   public functions that accept an rwl object.
+
+File: sgc.R, sgc.Rd
+--------------------
+ - Renamed the first argument from x to rwl for consistency with the
+   rest of the package. Updated documentation accordingly.
+
+File: chron.R, chron.Rd
+------------------------
+ - Renamed the first argument from x to rwi to correctly reflect that
+   chron() expects detrended ring-width indices, not raw ring widths.
+   Updated documentation accordingly.
+
+File: chron.ars.R, chron.ars.Rd
+---------------------------------
+ - Renamed the first argument from x to rwi for the same reason as
+   chron(). Inner helper functions (pooledAR, postAR, prewhitenAR,
+   prewhitenARIMA) retain their own local x arguments, which are
+   unchanged. Updated documentation accordingly.
+
+File: tests/testthat/test-check.rwl.R
+--------------------------------------
+ - Added 17 new tests covering check.rwl() and as.rwl(): happy path,
+   coercion with warning, structural failure messages, internal NA
+   detection, and all as.rwl() error conditions.
+
 * CHANGES IN dplR VERSION 1.7.9
 
-File: rcs.R .Rd
+File: chron.ars.R
 ----------------
- - Fixed a bug in the `pooledAR` helper inside `chron.ars` where three guard conditions in the innermost loop used `break` instead of `next`. In R, `break` exits the entire enclosing loop rather than skipping only the current iteration, so when a series pair had no temporal overlap the code was silently discarding all remaining pairs for that iteration of the outer loop. For datasets with staggered series (a normal condition in dendrochronology where early and late series do not share a common interval) this caused the pooled lag-product sums to be underestimated, producing incorrect ACF estimates, wrong AR order selection, and biased residual and ARSTAN chronologies. Also fixed three related edge cases: `prewhitenAR` and `prewhitenARIMA` now return the series unchanged when the selected AR order is zero rather than passing `order.max = 0` to `ar` or `arima`, which would error; `postAR` now returns the series unchanged when passed an empty coefficient vector for the same reason; and `chron.ars` now stops with an informative message when `firstAICmin = TRUE` and the pooled AIC decreases monotonically across all tested lags without reaching a local minimum, rather than attempting to proceed with an undefined AR order.
+ - Fixed a bug in the pooledAR helper where three guard conditions used
+   break instead of next, silently discarding series pairs with no
+   temporal overlap and producing incorrect ACF estimates, wrong AR order
+   selection, and biased chronologies. Also fixed three related edge
+   cases: prewhitenAR and prewhitenARIMA now return the series unchanged
+   when AR order is zero; postAR now returns the series unchanged when
+   passed an empty coefficient vector; chron.ars now stops with an
+   informative message when firstAICmin=TRUE and pooled AIC decreases
+   monotonically without reaching a local minimum.
 
-File: rcs.R .Rd
+File: rcs.R, rcs.Rd
 ----------------
-Here's the updated entry:
+ - Fixed a bug where the rwca matrix was allocated using the full row
+   count of rwl rather than the length of the longest series, causing
+   indexing errors with floating series.
+ - Added method argument accepting "caps" (default) or "ads" to fit the
+   regional curve using an age-dependent spline via ads. Added pos.slope
+   argument passed through to ads. Default for nyrs now differs by
+   method: 10% of RC length for "caps", 50 for "ads".
+ - Added min.n argument to truncate the regional curve at the last
+   cambial age where sample depth meets or exceeds the threshold.
+ - Removed rc.in and check arguments. Note: breaking change for code
+   that used either argument.
+ - po now defaults to NULL. When NULL, a pith offset of 1 is assumed for
+   all series.
+ - Updated documentation throughout.
 
----
-
-File: rcs.R .Rd
+File: xdate.floater.R, xdate.floater.Rd
 ----------------
- - Fixed a bug where the rwca matrix was allocated using the full row count of rwl rather than the length of the longest series, causing indexing errors with floating series. The per-series loop now uses each series' actual ring count rather than a global nrow. Plot improvements: individual series lines are now semi-transparent with alpha scaled by series count, drawing order updated so the regional curve is topmost, mean line reduced in weight, right and top margins reduced, legend added.
- - Added `method` argument accepting `"caps"` (default, preserving existing behavior) or `"ads"` to fit the regional curve using an age-dependent spline via `ads`. Added `pos.slope` argument passed through to `ads`; ignored when `method = "caps"`. The default for `nyrs` now differs by method: 10% of RC length for `"caps"`, 50 for `"ads"`.
- - Added `min.n` argument to truncate the regional curve at the last cambial age where sample depth meets or exceeds the threshold. Indices for rings beyond the truncated curve are returned as `NA`. Fixed the calendar-year re-alignment loop to map directly from cambial age space using `yrs2pith` rather than `na.omit`, which produced length mismatches when truncation left interior `NA` values in the index matrix.
- - Removed `rc.in` and `check` arguments. Note: this is a breaking change for code that used either argument.
-  - po now defaults to NULL. When NULL, a pith offset of 1 is assumed for all series. This is unrealistic for most datasets but is provided as a convenience when pith offset data are unavailable.
- - Updated documentation: new arguments described, details section expanded to cover both smoothers and truncation behavior, `ads` added to `\seealso`, examples expanded.
- 
-File: xdate.floater.R .Rd
- - Major refactor of xdate.floater. Function now returns a `floater` S3 class
-  object (a list with series.name, floaterCorStats, rwlCombined, rwlOut).
+ - Major refactor. Function now returns a floater S3 class object.
  - Added print.floater() and plot.floater() S3 methods.
- - plot.floater() now includes an interseries correlation quantile envelope
-  (5th-95th percentile of the master) and median interseries correlation line
-  for context when evaluating floater placement.
+ - plot.floater() now includes an interseries correlation quantile
+   envelope (5th-95th percentile of master) and median interseries
+   correlation line.
  - Changed default for return.rwl from FALSE to TRUE.
  - Results are now filtered to exclude future dates.
- - Code cleanup: improved spacing, comments, and readability throughout.
 
 File: universalPOWT.R
 ----------------
+ - Fixed a bug where a non-positive power estimate would cause X^p to
+   return nonsensical results. Function now falls back to log
+   transformation when p <= 0, consistent with the Box-Cox limiting
+   case. A warning is issued when the fallback is triggered. Hat tip to
+   Stefan Klesse. See https://github.com/OpenDendro/dplR/pull/32
 
- - Fixed a bug where a non-positive power estimate would cause X^p to 
-  return nonsensical results. Function now falls back to a log 
-  transformation when p <= 0, which is the standard Box-Cox limiting 
-  case. A warning is issued so the user knows the fallback was triggered. 
-  Hat tip to Stefan Klesse for the fix. See https://github.com/OpenDendro/dplR/pull/32
-  
 File: bakker.R
 ----------------
+ - Fixed a bug where BAI was miscalculated in the first row because
+   diff() returns n-1 values, leaving the first year unassigned. Fix
+   prepends pi*r0[1]^2 as the first year's BAI, consistent with assuming
+   pith radius of zero. Hat tip to Stefan Klesse. See
+   https://github.com/OpenDendro/dplR/pull/33
 
- - Fixed a bug where the BAI was miscalculated in the first row because diff() returns n-1 values, leaving the first year unassigned. Fix prepends pi*r0[1]^2 as the first year's BAI, consistent with assuming pith radius of zero. Hat tip to Stefan Klesse for the fix. See https://github.com/OpenDendro/dplR/pull/33
-
-File: rwi.stats.running
+File: rwi.stats.running.R
 ----------------
+ - Added a stop() when rwi has a non-positive grand mean, which causes
+   normalize1() to return incorrect rbar and eps values. This can occur
+   when rwi has been detrended using difference=TRUE. Hat tip to Stefan
+   Klesse for identifying the bug. See
+   https://github.com/OpenDendro/dplR/pull/34
 
- - Added a stop() with an informative error message when rwi has a non-positive grand mean. This can occur when rwi has been detrended using difference=TRUE, which produces first differences rather than ring widths. Dividing by a near-zero or negative grand mean in normalize1() returns incorrect rbar and eps values. Hat tip to SK for identifying the bug. See https://github.com/OpenDendro/dplR/pull/34
-
-
+File: ads.Rd
+----------------
+ - Fixed description of pos.slope argument: behavior is triggered when
+   pos.slope=FALSE, not TRUE. Fixed several typos. See
+   https://github.com/OpenDendro/dplR/pull/35
+   
 File: ads.Rd
 ----------------
 
  - Fixed description of pos.slope argument: behavior is triggered when pos.slope=FALSE, not TRUE. Fixed several typos. Hat tip to SK for the catch. See https://github.com/OpenDendro/dplR/pull/35
+
 
 File: sss.Rd, rwi.stats.running.Rd
 ----------------
@@ -72,6 +1663,7 @@ File: Various man files
   ccf.series.rwl, chron.stabilized, csv2rwl, detrend.series, read.crn,
   read.tucson, rwl.report, ssf, treeMean, write.crn, write.tucson).
 
+* CHANGES IN dplR VERSION 1.7.8
 
 File: powt
 ----------------

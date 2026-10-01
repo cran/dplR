@@ -10,8 +10,9 @@ cms <- function(rwl, po, c.hat.t=FALSE, c.hat.i=FALSE) {
         list(indices=err6, c.val=med)
     }
 ### main func
-    if(!is.data.frame(rwl))
-        stop("'rwl' must be a data.frame")
+    rwl <- check.rwl(rwl, why = paste(
+        "The curve is fitted to mean ring width by cambial age,",
+        "which indices no longer carry."))
     if(!is.data.frame(po))
         stop("'po' must be a data.frame")
     rwl2 <- rwl
@@ -21,6 +22,15 @@ cms <- function(rwl, po, c.hat.t=FALSE, c.hat.i=FALSE) {
     col.names <- names(rwl2)
     if(!all(sort(po[[1]]) == sort(col.names)))
         stop("series ids in 'po' and 'rwl' do not match")
+    ## AGB Sep 2026: a series with no values is dropped, with a message
+    ## naming it, as in detrend(). It used to come back as a column of NA
+    ## in the indices. 'po' is checked against every series first, so a
+    ## 'po' that does not match the data is still an error.
+    rwl2 <- drop.empty.series(rwl2)
+    po <- po[po[[1]] %in% names(rwl2), , drop = FALSE]
+    rwl <- rwl2
+    n.col <- ncol(rwl2)
+    col.names <- names(rwl2)
     rownames(rwl2) <- rownames(rwl2) # guard against NULL names funniness
     n.row <- nrow(rwl2)
 
@@ -52,6 +62,12 @@ cms <- function(rwl, po, c.hat.t=FALSE, c.hat.i=FALSE) {
             rwi[[i]][yrs %in% first:last] <- series.no.na / c.curve
         }
     }
+    ## AGB Sep 2026: 'rwi' started as a copy of the widths and so came back
+    ## as class "rwl", which every check in dplR then took for widths. It is
+    ## now class "rwi" (see as.rwi.R); the widths' provenance record stays
+    ## with it.
+    rwi <- make.rwi(rwi, from = rwl,
+                    how = list(fun = "cms", difference = FALSE))
     ## export options
     if(c.hat.t) {
         if(c.hat.i)

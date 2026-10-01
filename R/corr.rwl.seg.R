@@ -1,8 +1,10 @@
 corr.rwl.seg <- function(rwl, seg.length = 50, bin.floor = 100, n = NULL,
-                         prewhiten = TRUE, pcrit=0.05, biweight = TRUE,
+                         nyrs = NULL, prewhiten = TRUE, ar.order.max = NULL,
+                         pcrit=0.05, biweight = TRUE,
                          method = c("spearman", "pearson", "kendall"),
                          make.plot = TRUE, label.cex=1,
                          floor.plus1 = FALSE, master = NULL,
+                         lag.max = 0,
                          master.yrs = as.numeric(if (is.null(dim(master))) {
                            names(master)
                          } else {
@@ -10,8 +12,20 @@ corr.rwl.seg <- function(rwl, seg.length = 50, bin.floor = 100, n = NULL,
                          }),
                          ...) {
   method2 <- match.arg(method)
+  rwl <- check.rwl.rwi(rwl)
+  ## AGB Sep 2026: a series with no values stopped the whole call with
+  ## "'ts' object must have one or more observations". It is dropped and
+  ## named instead, as window() and subset() do.
+  rwl <- drop.empty.series(rwl)
   ## run error checks
   qa.xdate(rwl, seg.length, n, bin.floor)
+  if (!is.numeric(lag.max) || length(lag.max) != 1 || is.na(lag.max) ||
+      lag.max < 0 || lag.max != round(lag.max)) {
+    stop("'lag.max' must be a single non-negative whole number")
+  }
+  if (lag.max >= seg.length) {
+    stop("'lag.max' must be less than 'seg.length'")
+  }
   
   ## turn off warnings for this function
   ## The sig test for spearman's rho often produces warnings.
@@ -68,7 +82,8 @@ corr.rwl.seg <- function(rwl, seg.length = 50, bin.floor = 100, n = NULL,
       }
       
       ## normalize all series (columns in master matrix)
-      tmp <- normalize1(master.inc, n, prewhiten)
+      tmp <- normalize1(master.inc, n, prewhiten, nyrs = nyrs,
+                        ar.order.max = ar.order.max)
       master.norm <- tmp$rwi.mat[, tmp$idx.good, drop=FALSE]
       
       ## compute master series by normal mean or robust mean
@@ -114,7 +129,6 @@ corr.rwl.seg <- function(rwl, seg.length = 50, bin.floor = 100, n = NULL,
   }
   
   seg.lag <- seg.length / 2
-  nyrs <- length(yrs)
   if (is.null(bin.floor) || bin.floor == 0) {
     min.bin <- min.yr
   } else if (floor.plus1) {
@@ -139,18 +153,36 @@ corr.rwl.seg <- function(rwl, seg.length = 50, bin.floor = 100, n = NULL,
   rownames(res.pval) <- cnames
   colnames(res.pval) <- bin.names
   
+  ## AGB Sep 2026: segments used to be tested at the dated position only,
+  ## so a segment that correlated better shifted a year was never noticed
+  ## if it was significant where it sat. best.lag and best.rho record the
+  ## position within +/- lag.max that correlates best. At lag.max = 0 they
+  ## are 0 and a copy of res.cor, and nothing extra is computed.
+  res.lag <- matrix(NA_integer_, nseries, nbins)
+  rownames(res.lag) <- cnames
+  colnames(res.lag) <- bin.names
+
+  res.best <- matrix(NA_real_, nseries, nbins)
+  rownames(res.best) <- cnames
+  colnames(res.best) <- bin.names
+  lags <- seq_len(lag.max)
+  lags <- c(-rev(lags), lags)
+  nyrs.all <- length(yrs)
+
   overall.cor <- matrix(NA, nseries, 2)
   rownames(overall.cor) <- cnames
   colnames(overall.cor) <- c("rho", "p-val")
   
   ## normalize all series
-  norm.one <- normalize1(rwl2, n, prewhiten)
+  norm.one <- normalize1(rwl2, n, prewhiten, nyrs = nyrs,
+                         ar.order.max = ar.order.max)
   ## rwi for segments altered by normalizing
   rwi <- norm.one$rwi.mat # is a matrix
   idx.good <- norm.one$idx.good
   
   ## loop through series
   seq.series <- seq_len(nseries)
+  short <- logical(nseries)
   for (i in seq.series) {
     if (is.null(master)) {
       idx.noti <- rep(TRUE, nseries)
@@ -182,13 +214,39 @@ corr.rwl.seg <- function(rwl, seg.length = 50, bin.floor = 100, n = NULL,
       }
       res.cor[i, j] <- bin.cor
       res.pval[i, j] <- bin.pval
+      if (!is.na(bin.cor)) {
+        best.lag <- 0L
+        best.rho <- bin.cor
+        idx <- which(mask)
+        ## Pair each year with its own lagged partner in the master
+        ## (series[t] against master2[t + k]), which is ccf(x = master,
+        ## y = series) at lag k: negative lags mean missing rings in the
+        ## series, as in ccf.series.rwl(series.x = FALSE).  A lag whose
+        ## window is not complete in the master is skipped, the same
+        ## complete-overlap rule as above.  Ties go to the dated position.
+        for (k in lags) {
+          tgt <- idx + k
+          if (tgt[1] < 1 || tgt[length(tgt)] > nyrs.all ||
+              any(is.na(master2[tgt]))) {
+            next
+          }
+          r.k <- cor(series[mask], master2[tgt], method = method2)
+          if (!is.na(r.k) && r.k > best.rho) {
+            best.lag <- k
+            best.rho <- r.k
+          }
+        }
+        res.lag[i, j] <- best.lag
+        res.best[i, j] <- best.rho
+      }
     }
     ## overall correlation
-    tmp <- cor.test(series, master2,
-                    method = method2, alternative = "greater")
+    tmp <- cor.or.na(series, master2, method2)
     overall.cor[i, 1] <- tmp$estimate
-    overall.cor[i, 2] <- tmp$p.val
+    overall.cor[i, 2] <- tmp$p.value
+    short[i] <- tmp$short
   }
+  message.too.short(cnames[short], prewhiten)
   ## avg seg correlation
   segavg.cor <- colMeans(res.cor, na.rm=TRUE)
   
@@ -205,7 +263,8 @@ corr.rwl.seg <- function(rwl, seg.length = 50, bin.floor = 100, n = NULL,
   res <- list(spearman.rho = res.cor, p.val = res.pval, overall = overall.cor,
               avg.seg.rho = segavg.cor, flags = seg.flags, bins = bins, 
               rwi = rwi, seg.lag = seg.lag, seg.length = seg.length, 
-              pcrit = pcrit, label.cex = label.cex)
+              pcrit = pcrit, label.cex = label.cex,
+              best.lag = res.lag, best.rho = res.best, lag.max = lag.max)
   class(res) <- c("list","crs")
   
   

@@ -98,6 +98,19 @@ dec <- function(from, to) {
 ar.func <- function(x, model = FALSE, ...) {
     y <- x
     idx.goody <- !is.na(y)
+    ## AGB Sep 2026: ar() stops on fewer than two values ("'order.max' must
+    ## be >= 1", or for none "'ts' object must have one or more
+    ## observations"), and a series with one value in a year window stopped
+    ## every crossdating function with it. No AR model can be fitted to one
+    ## value; the order-0 model, residual plus mean, gives the value back,
+    ## so that is what is returned. Anything that needs more values, a
+    ## correlation, deals with it there.
+    if (sum(idx.goody) < 2L) {
+        if (isTRUE(model)) {
+            return(structure(y, model = list(order = 0L, ar = numeric(0))))
+        }
+        return(y)
+    }
     ar1 <- ar(y[idx.goody], ...)
     y[idx.goody] <- ar1$resid+ar1$x.mean
     if (isTRUE(model)) {
@@ -105,6 +118,151 @@ ar.func <- function(x, model = FALSE, ...) {
     } else {
         y
     }
+}
+
+### A one-sided correlation test of a series against its master, or NA when
+### they share fewer than three years with values in both.
+###
+### AGB Sep 2026. A series with only a few years in hand -- the end of a
+### series at the edge of a year window, which happens in 5-20% of 100-year
+### windows of the bundled collections -- stopped interseries.cor() and
+### corr.rwl.seg() outright with cor.test()'s "not enough finite
+### observations", which names no series and throws away every other
+### series' result. Prewhitening makes it likelier than the raw counts
+### suggest: the AR model drops the first few values of every series, the
+### master's included. Three pairs is the fewest Pearson's test accepts, and
+### the fewest for which any of the three methods gives a number that is not
+### trivially +/-1, so it is the floor for all of them. Not called
+### cor.test.<something>, which R CMD check takes for an S3 method of
+### cor.test().
+cor.or.na <- function(x, y, method) {
+    if (sum(is.finite(x) & is.finite(y)) < 3) {
+        return(list(estimate = NA_real_, p.value = NA_real_, short = TRUE))
+    }
+    tmp <- cor.test(x, y, method = method, alternative = "greater")
+    list(estimate = unname(tmp$estimate), p.value = tmp$p.value,
+         short = FALSE)
+}
+
+### The message for the series cor.or.na() could not test.
+message.too.short <- function(series, prewhiten) {
+    if (length(series) == 0L) {
+        return(invisible(NULL))
+    }
+    message(sprintf("%d series %s fewer than 3 years in common with the master%s, so %s correlation is NA: %s",
+                    length(series),
+                    if (length(series) == 1L) "has" else "have",
+                    if (isTRUE(prewhiten)) " after prewhitening" else "",
+                    if (length(series) == 1L) "its" else "their",
+                    paste(series, collapse = ", ")))
+}
+
+### Prewhitening for normalize1 and normalize.xdate. 'order.max' is the
+### user's limit on the AR order (NULL leaves it to ar()). It is clamped
+### to one less than the number of observations, which is the most ar()
+### will accept, so a short series gets the largest order it can have
+### rather than an error.
+ar.prewhiten <- function(x, order.max = NULL) {
+    if (is.null(order.max)) {
+        ar.func(x)
+    } else {
+        ar.func(x, order.max = min(order.max, sum(!is.na(x)) - 1))
+    }
+}
+
+### Argument checks shared by normalize1 and normalize.xdate, so every
+### function in the crossdating family refuses the same things.
+check.normalize.args <- function(n, nyrs, prewhiten, ar.order.max) {
+    if (!is.null(nyrs)) {
+        if (!is.null(n)) {
+            stop("'n' and 'nyrs' cannot both be set: each removes low-frequency variation before the correlations are computed (a Hanning filter and a smoothing spline, respectively), so use one or the other")
+        }
+        if (!is.numeric(nyrs) || length(nyrs) != 1 || !is.finite(nyrs) ||
+            nyrs <= 0) {
+            stop("'nyrs' must be a single number greater than 0")
+        }
+    }
+    if (!is.null(ar.order.max)) {
+        if (!is.numeric(ar.order.max) || length(ar.order.max) != 1 ||
+            !is.int(ar.order.max) || ar.order.max < 1) {
+            stop("'ar.order.max' must be a single integer of at least 1")
+        }
+        ## Refuse rather than ignore: a limit on the prewhitening model
+        ## with prewhitening off does nothing, and a caller who set it
+        ## expected it to do something.
+        if (!isTRUE(prewhiten)) {
+            stop("'ar.order.max' limits the AR model used for prewhitening, but 'prewhiten' is FALSE, so it would have no effect")
+        }
+    }
+}
+
+### Data with negative values are differences or transformed values
+### (e.g. detrend(difference = TRUE), log widths, isotopes), not widths
+### or ratio indices. The 'n' and 'nyrs' filters divide by a smooth
+### curve, which is meaningless for such data, so they are refused.
+### Returns TRUE if there are negative values, for the caller to
+### subtract the mean rather than divide by it, which would flip a
+### series with a negative mean. See https://github.com/OpenDendro/dplR/issues/22
+check.negative <- function(x, n, nyrs) {
+    has.neg <- any(unlist(x) < 0, na.rm = TRUE)
+    if (has.neg && (!is.null(n) || !is.null(nyrs))) {
+        stop("the data contain negative values, so they are not ring widths or ratio indices (they may come from detrend(difference = TRUE), or be log widths or isotope values). The 'n' and 'nyrs' filters divide each series by a smooth curve, which is meaningless for such data. Detrend the data yourself and use n = NULL and nyrs = NULL",
+             call. = FALSE)
+    }
+    has.neg
+}
+
+### Ring-width index for one series from the 'nyrs' spline, for
+### normalize1 and normalize.xdate. Returns a vector as long as 'x', NA
+### outside the series' span.
+###
+### This is what detrend(method = "Spline") computes, zeros recoded to
+### 0.001 before fitting included, so that passing 'nyrs' gives the
+### same indices as calling detrend() first. Unlike detrend(), which
+### falls back to the mean when a spline is not all positive, this
+### stops. Crossdating with a quietly different detrending for one
+### series would put that series' correlations on a different basis
+### from the rest, with nothing in the output to say so.
+nyrs.rwi <- function(x, nyrs, name) {
+    out <- rep.int(NA_real_, length(x))
+    ok <- which(!is.na(x))
+    if (length(ok) == 0) {
+        return(out)
+    }
+    span <- ok[1]:ok[length(ok)]
+    if (length(ok) != length(span)) {
+        stop(gettextf("series %s has internal NA values, and the 'nyrs' spline needs an unbroken series. Fill them with fill.internal.NA(), remove the series, or use 'n' instead of 'nyrs'",
+                      name, domain = "R-dplR"), call. = FALSE)
+    }
+    if (length(span) < 3) {
+        stop(gettextf("series %s has fewer than 3 values, too few to fit the 'nyrs' spline. Remove the series, or use 'n' instead of 'nyrs'",
+                      name, domain = "R-dplR"), call. = FALSE)
+    }
+    y <- as.numeric(x[span])
+    y[y == 0] <- 0.001
+    fit <- caps(y, nyrs = nyrs)
+    if (any(fit <= 0)) {
+        stop(gettextf("the 'nyrs' spline for series %s is not all positive, so dividing by it would give negative or infinite indices. Remove the series, or detrend the data yourself with detrend() and pass the indices with 'nyrs = NULL'",
+                      name, domain = "R-dplR"), call. = FALSE)
+    }
+    out[span] <- y / fit
+    out
+}
+
+### 'nyrs.rwi' for each column of 'x' (a matrix or data.frame). Returns
+### a matrix with the dimnames of 'x'.
+nyrs.rwi.mat <- function(x, nyrs) {
+    x <- as.matrix(x)
+    nms <- colnames(x)
+    if (is.null(nms)) {
+        nms <- as.character(seq_len(ncol(x)))
+    }
+    res <- vapply(seq_len(ncol(x)),
+                  function(i) nyrs.rwi(x[, i], nyrs, nms[i]),
+                  numeric(nrow(x)))
+    dim(res) <- dim(x)
+    dimnames(res) <- dimnames(x)
+    res
 }
 
 ### Range of years. Used in cms, rcs, rwl.stats, seg.plot, spag.plot, ...
@@ -196,7 +354,7 @@ compose.name <- function(orig.name, alphabet, idx, limit) {
 ### approach should be good enough for all but the most pathological
 ### cases. The output vector keeps the names of the input vector.
 fix.names <- function(x, limit=NULL, mapping.fname="", mapping.append=FALSE,
-                      basic.charset=TRUE) {
+                      basic.charset=TRUE, extra.chars=character(0)) {
     fn <- mapping.fname
     if (!is.character(fn) || is.na(fn[1]) || Encoding(fn[1]) == "bytes") {
         fn <- ""
@@ -207,11 +365,49 @@ fix.names <- function(x, limit=NULL, mapping.fname="", mapping.append=FALSE,
     n.x <- length(x)
     x.cut <- x
     rename.flag <- rep(FALSE, n.x)
+    ## AGB Sep 2026: 'extra.chars' widens the allowed set beyond a-z, A-Z, 0-9.
+    ## It is empty by default, which is the behaviour this function has always
+    ## had and is what write.compact() still gets. write.tucson() passes "-" and
+    ## "_": the Tucson format does not restrict the character set -- NOAA's
+    ## treeinfo.txt names only the columns -- and ITRDB series IDs routinely
+    ## carry both, so deleting them renamed series that were perfectly legal.
+    extra <- unique(unlist(strsplit(as.character(extra.chars), "",
+                                    fixed=TRUE)))
+    extra <- setdiff(extra, c(LETTERS, letters, as.character(0:9)))
+    ## The class below is built by enumerating every allowed character, so it
+    ## contains no ranges -- unless an added "-" ends up with a character on
+    ## each side of it, which would silently open a range and let a swathe of
+    ## punctuation through. Sorting "-" to the end, immediately before the "]",
+    ## makes it a literal in both POSIX and PCRE. That matters because the two
+    ## calls on 'bad.chars' below use different engines: grep(perl=TRUE) and
+    ## gsub() without perl. A "]" or a "\\" cannot be placed safely in both at
+    ## once, and neither belongs in a series ID, so they are refused outright.
+    if (length(extra) > 0) {
+        illegal <- extra %in% c("]", "\\") |
+            grepl("[[:space:][:cntrl:]]", extra)
+        if (any(illegal)) {
+            stop(gettextf("'extra.chars' cannot contain whitespace, control characters, %s or %s",
+                          sQuote("]"), sQuote("\\")))
+        }
+        extra <- c(setdiff(extra, "-"), intersect(extra, "-"))
+    }
+    ## AGB Sep 2026: the three conditions below used to warn as they were found,
+    ## and then the duplicate pass warned again, so one renamed series could
+    ## produce three warnings that between them never said which series or what
+    ## it became. They are collected here instead and reported once, at the end,
+    ## together with the renamings they caused. The old message strings are gone
+    ## with them; their Finnish translations go stale and need regenerating.
+    reasons <- character(0)
     if (basic.charset) {
-        bad.chars <- paste(c("[^",LETTERS,letters,0:9,"]"),collapse="")
+        bad.chars <- paste(c("[^",LETTERS,letters,0:9,extra,"]"),collapse="")
         idx.bad <- grep(bad.chars, x.cut, perl=TRUE)
         if (length(idx.bad) > 0) {
-            warning("characters outside a-z, A-Z, 0-9 present: renaming series")
+            reasons <- c(reasons, if (length(extra) > 0) {
+                gettextf("characters outside a-z, A-Z, 0-9, %s",
+                         paste(extra, collapse=" "))
+            } else {
+                gettext("characters outside a-z, A-Z, 0-9")
+            })
             if (nzchar(fn)) {
                 write.map <- TRUE
             }
@@ -224,7 +420,8 @@ fix.names <- function(x, limit=NULL, mapping.fname="", mapping.append=FALSE,
     if (!is.null(limit)) {
         over.limit <- nchar(x.cut) > limit
         if (any(over.limit)) {
-            warning("some names are too long: renaming series")
+            reasons <- c(reasons,
+                         gettextf("names longer than %d characters", limit))
             if (nzchar(fn)) {
                 write.map <- TRUE
             }
@@ -240,7 +437,9 @@ fix.names <- function(x, limit=NULL, mapping.fname="", mapping.append=FALSE,
     if (n.unique == n.x) {
         y <- x.cut
     } else {
-        warning("duplicate names present: renaming series")
+        ## Reached when shortening has made two names the same, or when the
+        ## input held duplicates to begin with.
+        reasons <- c(reasons, gettext("duplicate names"))
         if (nzchar(fn)) {
             write.map <- TRUE
         }
@@ -307,6 +506,33 @@ fix.names <- function(x, limit=NULL, mapping.fname="", mapping.append=FALSE,
             }
         }
         close(map.file)
+    }
+    ## AGB Sep 2026: one warning, saying what actually happened. What was
+    ## missing before was the renaming itself: the caller was told that some
+    ## unnamed series had become some unnamed other thing. That is least helpful
+    ## in the case that matters most, because a name shortened by character
+    ## removal or truncation can collide with a name that was already fine, and
+    ## the duplicate pass then renames BOTH of them -- so a series the caller
+    ## never touched leaves under a name that appears nowhere in the input.
+    ## Listing the mapping makes that visible without a mapping file.
+    changed <- which(x != y)
+    if (length(changed) > 0) {
+        n.changed <- length(changed)
+        n.show <- min(n.changed, 5L)
+        shown <- paste0(x[changed[seq_len(n.show)]], " -> ",
+                        y[changed[seq_len(n.show)]], collapse = ", ")
+        if (n.changed > n.show) {
+            shown <- paste0(shown,
+                            gettextf(", ... and %d more", n.changed - n.show))
+        }
+        why <- paste(reasons, collapse = "; ")
+        if (nzchar(fn)) {
+            warning(gettextf("%d series renamed (%s): %s. Full mapping written to %s",
+                             n.changed, why, shown, sQuote(fn)))
+        } else {
+            warning(gettextf("%d series renamed (%s): %s. Use 'mapping.fname' to record the full mapping",
+                             n.changed, why, shown))
+        }
     }
     y
 }
@@ -422,10 +648,10 @@ find.internal.na <- function(x) {
     internal.na <- 0 # NA, NULL?
     return(internal.na)
   }
-  
+
   first.ok <- x.ok[1]
   last.ok <- x.ok[n.ok]
-  
+
   if (last.ok - first.ok + 1 > n.ok) {
     first.to.last <- first.ok:last.ok
     x.notok <- which(x.na)
@@ -434,6 +660,136 @@ find.internal.na <- function(x) {
   else {
     internal.na <- 0 # NA, NULL?
   }
-  internal.na    
+  internal.na
+}
+
+### Checking what a function was given. There are three kinds of function:
+###
+###   check.rwl()     wants ring widths: detrend(), rcs(), cms(), bai.in(),
+###                   rwl.report(), ... Indices (class "rwi") and basal area
+###                   increment (class "bai") are taken, with a warning, and
+###                   relabelled as widths. 'bai.ok = TRUE' takes "bai"
+###                   quietly, for detrend(): detrending BAI is ordinary.
+###   check.rwl.rwi() takes any kind of series alike: the crossdating
+###                   functions, the plots, common.interval(). Class "rwl",
+###                   "rwi" or "bai" passes quietly and is returned as it came.
+###   check.rwi()     wants indices: chron(), rwi.stats(), sss(). Warns on
+###                   class "rwl"; anything else passes quietly, since these
+###                   have always taken a plain data.frame or matrix, and a
+###                   mean of basal area increment is a BAI chronology.
+###
+### AGB Sep 2026. Until the rwi class there was nothing to tell widths from
+### indices by, so nothing could warn: rwi.stats(ca533) gives rbar.eff 0.350
+### against 0.423 for the Spline indices, and looks entirely reasonable. The
+### mix-up is a warning and not an error because the relabelling is only a
+### guess at what the user has: an rwl read from a file of indices, say.
+### Each warning says how to relabel the data if the class is what is wrong.
+###
+### The warnings name the function the user called, found from the call one
+### frame up. 'why' says what goes wrong if the warning is ignored.
+
+## The name of the function that called the checker, for messages.
+caller.name <- function(n = 2L) {
+  cl <- sys.call(-n)
+  f <- if (is.null(cl)) NULL else cl[[1L]]
+  if (is.name(f)) paste0(as.character(f), "()") else "this function"
+}
+
+## A copy of x without the "rwl" class, for passing indices held as an rwl
+## object on to a check.rwi() function that has already been warned about.
+## The data are not touched.
+drop.rwl.class <- function(x) {
+  if (inherits(x, "rwl")) class(x) <- setdiff(class(x), "rwl")
+  x
+}
+
+## Coerce anything else to rwl, as check.rwl() always has.
+coerce.rwl <- function(rwl) {
+  rwl <- tryCatch(
+    as.rwl(rwl),
+    error = function(e) {
+      stop("'rwl' is not class \"rwl\" and coercion failed: ",
+           conditionMessage(e), call. = FALSE)
+    }
+  )
+  # only reached if coercion succeeded
+  warning("'rwl' is not class \"rwl\". Coerced successfully.",
+          call. = FALSE)
+  rwl
+}
+
+### Validate (and if necessary coerce) an rwl object of ring widths.
+### Called at the top of every public function that wants widths.
+check.rwl <- function(rwl, why = NULL, bai.ok = FALSE) {
+  fn <- caller.name()
+  if (inherits(rwl, "bai")) {
+    if (!bai.ok) {
+      warning(fn, " wants ring widths, but was given basal area increment ",
+              "(class \"bai\"). It treats the areas as widths, so its ",
+              "results are not what they say. If the values really are ",
+              "widths, relabel them with as.rwl().",
+              call. = FALSE)
+    }
+    rwl <- as.rwl(rwl)
+    attr(rwl, "dplR.bai") <- NULL
+  } else if (inherits(rwl, "rwi")) {
+    warning(fn, " wants ring widths, but was given ring-width ",
+            "indices (class \"rwi\"). ",
+            if (is.null(why)) {
+              "It treats them as widths, so its results are not what they say. "
+            } else paste0(why, " "),
+            "If the values really are widths, relabel them with as.rwl().",
+            call. = FALSE)
+    rwl <- as.rwl(rwl)
+    attr(rwl, "dplR.detrend") <- NULL
+  } else if (!inherits(rwl, "rwl")) {
+    rwl <- coerce.rwl(rwl)
+  }
+  warn.internal.na(rwl)
+  rwl
+}
+
+### Validate an object that may hold widths, indices or basal area
+### increment. Each class is returned as it came; anything else is coerced
+### to rwl with a warning, as check.rwl() does.
+check.rwl.rwi <- function(rwl) {
+  if (!inherits(rwl, "rwl") && !inherits(rwl, "rwi") &&
+      !inherits(rwl, "bai")) {
+    rwl <- coerce.rwl(rwl)
+  }
+  warn.internal.na(rwl)
+  rwl
+}
+
+### Warn when a function that wants indices is given class "rwl". Returns
+### its input unchanged.
+check.rwi <- function(rwi, why = NULL) {
+  fn <- caller.name()
+  if (inherits(rwi, "rwl")) {
+    warning(fn, " wants ring-width indices, but was given ring ",
+            "widths (class \"rwl\"). ",
+            if (is.null(why)) "" else paste0(why, " "),
+            "Detrend them first with detrend(), rcs() or cms(); if the ",
+            "values are already indices, label them with as.rwi().",
+            call. = FALSE)
+  }
+  rwi
+}
+
+### Warn about NA inside a series.
+warn.internal.na <- function(rwl) {
+  # Check for internal NAs per series, warn strongly if found
+  has.internal.na <- vapply(rwl, function(x) any(find.internal.na(x) != 0),
+                            FALSE, USE.NAMES = TRUE)
+  if (any(has.internal.na)) {
+    bad.series <- names(rwl)[has.internal.na]
+    warning("Internal NA values found in the following series: ",
+            paste(bad.series, collapse = ", "), ".\n",
+            "  Internal NAs can cause functions in dplR to fail or ",
+            "produce incorrect results.\n",
+            "  Consider using fill.internal.NA() to address this before proceeding.",
+            call. = FALSE)
+  }
+  rwl
 }
 
