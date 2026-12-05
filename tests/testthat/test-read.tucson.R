@@ -159,6 +159,47 @@ test_that("content past column 72 is only reported when it splits a number", {
     expect_match(w, "<<past column 72>> 0")
 })
 
+test_that("a stop marker in an eleventh field, past column 72, is honoured", {
+    ## GitHub issue 40. A line of ten measurements has no room for its
+    ## terminator inside columns 13-72, and some writers put it at columns
+    ## 73-78. Truncating at 72 dropped it, the series was read at 0.01 mm
+    ## instead of 0.001 mm, and every value came back ten times too large with
+    ## nothing said, strict or not.
+    ten <- strrep("   123", 10)
+    f <- tuc(paste0("TEST    1900", ten, " -9999"))
+    expect_silent(r <- read.tucson(f, verbose = FALSE))
+    expect_equal(r[[1]], rep(0.123, 10))
+    expect_equal(row.names(r), as.character(1900:1909))
+    expect_equal(attr(r, "dplR.provenance")$precision$precision, 0.001)
+    expect_equal(no.prov(r)[[1]],
+                 suppressWarnings(read.tucson.legacy(f, verbose = FALSE))[[1]])
+    expect_silent(rs <- read.tucson(f, verbose = FALSE, strict = TRUE))
+    expect_equal(rs[[1]], rep(0.123, 10))
+
+    ## On the last of several lines, and with a 999 in the data that is then
+    ## a real 0.999 mm ring rather than a stop marker.
+    f2 <- tuc(c(paste0("TEST    1900", ten),
+                paste0("TEST    1910", strrep("   123", 9), "   999 -9999")))
+    r2 <- read.tucson(f2, verbose = FALSE)
+    expect_equal(r2[[1]], c(rep(0.123, 19), 0.999))
+
+    ## The 0.01 mm marker in the same place ends the record too: the same ID
+    ## starting again is a second record, renamed, not a clash of years.
+    f3 <- tuc(c(paste0("TEST    1900", ten, "   999"),
+                "TEST    1900   200   210   999"))
+    r3 <- suppressWarnings(read.tucson(f3, verbose = FALSE))
+    expect_equal(ncol(r3), 2L)
+    expect_equal(r3[[1]], rep(1.23, 10))
+
+    ## -9999 is never a count or a note, so it is honoured after a short line
+    ## as well, and only for the series that carries it.
+    f4 <- tuc(c(paste0("TEST    1900   123   134   145", strrep(" ", 42), " -9999"),
+                "OTHER   1900   123   134   999"))
+    r4 <- read.tucson(f4, verbose = FALSE)
+    expect_equal(r4[["TEST"]][1:3], c(0.123, 0.134, 0.145))
+    expect_equal(r4[["OTHER"]][1:2], c(1.23, 1.34))
+})
+
 test_that("a series that contributes no measurement is named, not dropped in silence", {
     ## Every refusal in the reader works one cell at a time. A series whose
     ## every cell was refused loses every row it had and never becomes a
@@ -414,4 +455,33 @@ test_that("the misplaced-year recovery refuses everything it cannot read exactly
         expect_match(w, "were discarded", info = nm)
         expect_false(grepl("do not carry the year", w), info = nm)
     }
+})
+
+test_that("a series with no stop marker is named, and rwl.check repeats it", {
+    ## A 0.001 mm series that lost its -9999 is read at 0.01 mm, ten times too
+    ## large. The reader can't know the precision, but it can say it guessed.
+    f <- tuc(c("AAA01A  1900   180   290    60   320   100   270   210   400   210   410",
+               "AAA01A  1910   370   290   500   310 -9999",
+               "AAA02A  1900   210   320   410   290   150   280   230   390   250   400",
+               "AAA02A  1910   360   300   480   300"))
+    expect_warning(x <- read.tucson(f, verbose = FALSE),
+                   "series AAA02A ends without a stop marker.*0.01 mm.*-9999 \\(0.001 mm\\)")
+    ev <- attr(x, "dplR.provenance")$events
+    hit <- ev[ev$event %in% "NO_STOP_MARKER", ]
+    expect_equal(nrow(hit), 1)
+    expect_equal(hit$series, "AAA02A")
+    expect_equal(hit$n, 1L)
+    ## read at 0.01 mm, as the message says
+    expect_equal(x["1900", "AAA02A"], 2.1)
+    expect_true("RWL_NO_STOP_MARKER" %in% as.data.frame(rwl.check(x))$check)
+    ## strict refuses
+    expect_error(read.tucson(f, verbose = FALSE, strict = TRUE), "stop marker")
+    ## a 999, or a -9999 past column 72, is a stop marker; nothing is said
+    ok <- tuc(c("AAA01A  1900    18    29     6    32    10    27    21    40    21    41",
+                "AAA01A  1910    37    29    50    31   999"))
+    expect_warning(read.tucson(ok, verbose = FALSE), NA)
+    ## and so is a 999 followed by a negative pad (az030's 134201)
+    pad <- tuc(c("AAA01A  1900    18    29     6    32    10    27    21    40    21    41",
+                 "AAA01A  1910    37    29    50    31   999    -8"))
+    expect_warning(read.tucson(pad, verbose = FALSE), NA)
 })

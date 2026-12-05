@@ -51,13 +51,19 @@ rwi.stats.legacy(rwi, ids=NULL, period=c("max", "common"))
   \item{n}{ \code{NULL} or an integral value giving the filter length
     for the \code{\link{hanning}} filter used for removal of low
     frequency variation. }
-  \item{nyrs}{ \code{NULL} or a number greater than zero.  If not
+  \item{nyrs}{ \code{NULL} or a nonzero number.  If not
     \code{NULL}, each series is divided by a smoothing spline with this
     rigidity (see \code{\link{caps}}) to remove low-frequency variation,
     as \code{\link{detrend}} does with \code{method = "Spline"}.  A value
-    of 1 or less is taken as a proportion of each series' length.
+    above 0 and up to 1 is a proportion of each series' length, and a
+    negative value a percent of it, as in \acronym{ARSTAN} (-67 for a
+    67\% spline).
     Unlike the \code{\link{hanning}} filter, the spline removes no years
-    from the ends of a series.  Cannot be combined with \code{\var{n}}. }
+    from the ends of a series.  Where the spline goes to zero or below,
+    or the ratio to it goes over 10, as it can at the end of a short
+    series that falls steeply, it is fitted to log widths instead, with
+    a warning that names the series.  Cannot be combined with
+    \code{\var{n}}. }
   \item{prewhiten}{ \code{logical} flag.  If \code{TRUE} each series is
     whitened using \code{\link{ar}}. }
   \item{ar.order.max}{ \code{NULL} or a positive integer giving the
@@ -266,6 +272,22 @@ rwi.stats(gp.rwi, gp.ids)
 ## Restrict to common overlap (in this case 1899 to 1987)
 rwi.stats(gp.rwi, gp.ids, period="common")
 rwi.stats.legacy(gp.rwi, gp.ids) # rwi.stats prior to dplR 1.5.3
+
+## Two cores from each of 21 hemlocks at Howland Forest. Cores from the
+## same tree agree much more closely (rbar.wt) than cores from different
+## trees (rbar.bt), so ignoring the tree ids would overstate the common
+## signal. rbar.eff accounts for that.
+data(me044)
+me044.rwi <- detrend(rwl = me044, method = "Spline", nyrs = 32)
+me044.ids <- autoread.ids(me044)
+rwi.stats(me044.rwi, me044.ids)[c("n.trees", "n.cores", "rbar.wt",
+                                  "rbar.bt", "rbar.eff", "eps")]
+## The window from 1838 to 1887 has 20 of the 21 trees in it, but the
+## trees agree poorly then (rbar.eff about 0.2) and EPS is below 0.85:
+## depth alone does not make a strong chronology.
+rwi.stats.running(me044.rwi, me044.ids, window.length = 50,
+                  window.overlap = 25)[c("start.year", "end.year",
+                                         "n.trees", "rbar.eff", "eps")]
 
 }
 \keyword{ misc }

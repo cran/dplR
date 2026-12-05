@@ -25,7 +25,7 @@ chronology, and checking the crossdating. It uses only dplR and base
 R, and every example runs on data that ship with the package. For a
 longer treatment, with more on each step and on signal-free
 chronologies and time-series analysis, see
-[Learning to Love dplR](https://opendendro.github.io/dplR-workshop/).
+[Learning to Love dplR](https://opendendro.github.io/learningToLoveDplR/).
 
 ```{r load}
 library(dplR)
@@ -56,12 +56,13 @@ co021[1:5, 1:4]
 
 ## Describing the data
 
-`rwl.report()` gives an overview: number of series, span, mean
-length, mean interseries correlation, and any missing rings or
-suspicious values.
+`rwl.check()` gives an overview: where the file came from, number
+of series, span, mean length, mean correlation with the master, and
+then anything worth a look, from missing rings to suspicious values
+and series that may be misdated.
 
 ```{r report}
-rwl.report(co021)
+rwl.check(co021)
 ```
 
 `summary()` returns per-series statistics, and `plot()` shows
@@ -261,7 +262,7 @@ once confirmed, fix the series with `insert.ring()`.
 
 ## Where to go next
 
-- [Learning to Love dplR](https://opendendro.github.io/dplR-workshop/)
+- [Learning to Love dplR](https://opendendro.github.io/learningToLoveDplR/)
   covers these steps and more in depth.
 - `vignette("math-dplR")` gives the mathematics behind the smoothing
   splines, detrending and other functions.

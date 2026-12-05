@@ -1,8 +1,21 @@
 \encoding{UTF-8}
 \name{rwl.report}
 \alias{rwl.report}
-\title{Do some reporting on a RWL object}
+\title{Do some reporting on a RWL object (deprecated)}
 \description{
+  \code{rwl.report} is deprecated as of dplR 1.9.0 and will be removed in a
+  future release. Use \code{\link{rwl.check}}, which opens with the same
+  description of the collection (file and site, number of series, span,
+  mean length, \acronym{AR1} and correlation with the master) and reports
+  zero rings, internal \code{NA}s and small or big rings as findings. Its
+  \code{small.thresh} and \code{big.thresh} are set in
+  \code{\link{rwl.check.control}}. The two functions did not always agree:
+  this one counts every zero as a missing ring, where \code{rwl.check}
+  reports a long run of zeros as \code{RWL_ZERO_RUN}, more likely filler
+  than absent rings. Its interseries correlation comes from
+  \code{\link{interseries.cor}} and differs a little from
+  \code{rwl.check}'s correlation with the master; see the details there.
+
   This function generates a small report on a \code{rwl} object
   that gives the user some basic information on the data including the number of
   series, the span of the data, the mean interseries correlation, the number of
@@ -29,8 +42,9 @@ rwl.report(rwl,small.thresh=NA,big.thresh=NA)
 
   When the object still carries the record \code{\link{read.tucson}} attaches
   to what it returns, the printed report opens with a short header naming the
-  file, the site and species from the \acronym{ITRDB} header, the precision the
-  file declares, and the span the header claims, which is worth seeing beside
+  file; the site, species, state or country, elevation, coordinates (as
+  written) and investigators from the \acronym{ITRDB} header, as
+  \code{\link{rwl.meta}} reads them; the precision the file declares; and the span the header claims, which is worth seeing beside
   the span the measurements actually cover. It also notes when the reader
   renamed a series, so the ids in the report are not the file's, and when
   interior gaps were filled. An object with no such record -- one built by
@@ -65,6 +79,7 @@ rwl.report(rwl,small.thresh=NA,big.thresh=NA)
 }
 \author{ Andy Bunn.  Patched and improved by Mikko Korpela. }
 \seealso{ \code{\link{read.rwl}}, \code{\link{summary.rwl}},
+          \code{\link{rwl.meta}},
           \code{\link{interseries.cor}}
 }
 \examples{
@@ -73,5 +88,11 @@ rwl.report(rwl = gp.rwl)
 # list very small (smallest 1pct) of rings as well
 one.pct <- quantile(gp.rwl[gp.rwl != 0], na.rm=TRUE, probs=0.01)
 rwl.report(rwl = gp.rwl, small.thresh = one.pct)
+
+## A data set read by read.tucson() from a file with a full ITRDB header
+## opens with the file, the site and species, the precision, and the
+## span the header declares
+data(me044)
+rwl.report(me044)
 }
 \keyword{ manip }

@@ -1,3 +1,874 @@
+* CHANGES IN dplR VERSION 1.9.0
+
+File: R/sim.collection.R, man/sim.collection.Rd,
+      vignettes/sim-collection.Rmd, vignettes/sim-collection.bib,
+      tests/testthat/test-sim.collection.R, NAMESPACE
+-----------------------------------------------------------------
+ - New function sim.collection() simulates a tree-ring collection from
+   Cook's linear aggregate model (age trend, climate, tree and core
+   noise, the tree's memory, disturbance) and plants dating errors in
+   it. It returns the measured widths as an rwl object with each
+   simulated component, so methods for detrending, chronology building
+   and crossdating can be checked against a known answer. Options cover
+   red and slow climate, differences among trees in sensitivity and
+   growth, competition, dead trees, heavy-tailed core noise, and a
+   spread that grows more slowly than the level. It is the simulator
+   used in the Learning to Love dplR book. With digits = 2, the book's
+   rounding, a given seed gives the same collection as the book's
+   version. The default here is digits = 3, or 0.001 mm.
+
+File: R/ssf.R, man/ssf.Rd, tests/testthat/test-ssf.R
+-----------------------------------------------------------------
+ - ssf() error [1] (a fitted curve at or below zero) and its help page
+   now point first to indices by subtraction after a power transform in
+   Box-Cox form, powt(rwl, boxcox = TRUE) then ssf(difference = TRUE),
+   which does not stop there. curve.floor stays as the option for
+   indices by division, with a warning that a floored run can run away
+   and still meet the stopping rule. On 5,067 ITRDB ring-width
+   collections, ssf() by division at the defaults returned no converged
+   chronology for 43% ("AgeDepSpline") and 25% ("Spline"); by
+   subtraction after a Box-Cox transform with a power for each series it
+   converged on 98.6% and 98.7%. The help examples on nm046 and wa082
+   use it.
+ - ssf() gains pos.slope, used with method = "AgeDepSpline", and it
+   defaults to FALSE as in detrend(). ssf() used to fit the
+   age-dependent spline with pos.slope = TRUE, with no way to change it,
+   so its curves could turn up at the end of a series while
+   detrend(method = "AgeDepSpline") kept them from doing so. A curve
+   that turns up follows a rise in the common signal at the recent end
+   and takes it out of the chronology. In simulated collections with a
+   recent warming ramp, the first chronology ssf() built kept about a
+   tenth of the ramp, against more than half for detrend()'s default.
+   This changes ssf() chronologies made with method = "AgeDepSpline";
+   set pos.slope = TRUE to get the old curves.
+ - ssf() now puts each signal-free series back on its original mean by a
+   ratio when indices are by division, as CRUST and dplPy's preset =
+   "crust" do: the means are taken over years with more than one series,
+   and only those years are scaled. It used to add a constant. This
+   changes every ssf() chronology made by division, and there is no
+   option to get the old one; use dplR 1.8.0 or earlier to reproduce a
+   chronology made that way. Where the chronology is low, the constant
+   could push narrow and absent rings below zero, so the fitted curve
+   went below zero and ssf() stopped with error [1]. On 100 random ITRDB
+   collections, ssf() returned a chronology for 74 with the ratio
+   against 44 with the constant (method = "AgeDepSpline"; 67 against 42
+   with "Spline"). In simulated collections the constant also added a
+   false rise at the recent end of the chronology, and the ratio did
+   not. Indices by subtraction (difference = TRUE) still add a constant.
+   Error [1] now explains the failure according to which of the two was
+   used.
+ - ssf(difference = TRUE) now runs on input that is below zero, such as
+   series transformed with powt(). It used to stop with error [1] as
+   soon as a fitted curve reached zero, which with logged ring widths
+   happens at the first fit. With subtraction a curve at or below zero
+   does not break the arithmetic, so error [1], the zero checks [3] and
+   [4], and the switch to the arithmetic mean on a zero chronology year
+   now apply to division only. With subtraction on ring widths (input
+   all at or above zero), a curve at or below zero gives a warning
+   naming the series. Note that the stopping rule (mad.threshold) is in
+   the units of the indices, so a transform that shrinks the spread (a
+   small power) makes it easier to meet.
+ - ssf(return.info = TRUE) returns a plain list. It had class "crn" and
+   "data.frame", so print() and head() showed 0 rows and nrow() and
+   summary() gave nonsense about a chronology that was not there.
+   plot.crn() on the list now plots the final chronology, ssfCrn; it
+   failed with "'x' and 'y' lengths differ". Code that takes elements
+   out of the list with $ or [[ is unaffected.
+ - When the curve fitted in ssf() reaches zero or below, the error now
+   names the series, the iteration and the year, gives the lowest value
+   of the chronology and its year, and explains the cause: in sites with
+   many absent rings, dividing by a low chronology inflates the
+   signal-free measurements, and putting them back on the series mean
+   pushes the narrowest rings below zero. It says that recode.zeros does
+   not prevent this, and that removing the series named usually moves
+   the failure to others. The error used to say only that the curve had
+   values <= 0. Reported by a dplPy user.
+ - ssf() stops before any fitting when a series has missing values
+   inside it, with error [7] naming each series and the years. It used
+   to stop partway through with "'NA's are not allowed in the middle of
+   the series", which named neither.
+ - ssf() has a new argument, return.unconverged (default FALSE). By
+   default ssf() still stops with error [2] when the stopping criterion
+   is not met within max.iterations, and returns nothing. With
+   return.unconverged = TRUE it returns the last iteration anyway,
+   marked attr(, "converged") = FALSE (and converged in the return.info
+   list), so a runaway can be shown in a reproducible example. It warns
+   when the argument is set and again when the result is unconverged; an
+   unconverged chronology is not for analysis. CRUST returns unconverged
+   chronologies without a warning. The help page now lists the
+   convergence vector as MAD_Vec, the name the function returns (it said
+   MAD_out).
+ - ssf() has a new argument, curve.floor (default NULL, off). If set,
+   every fitted curve, the first fit included, is raised to at least
+   that value, as CRUST and dplPy's preset = "crust" do with 0.02 mm. It
+   lets ssf() run where a spline bends to zero at the end of a series
+   (nm046, series 644081). A floored curve can give very large indices
+   (19 for 644081 in 1969), so ssf() warns with the series, years and
+   largest index, and returns the floored years in attr(, "floored") and
+   flooredCurves. Error [1] now mentions the option.
+ - ssf() has two more arguments for CRUST's steps, both off by default.
+   crn.guard keeps the raw measurements in years where the chronology is
+   below it (CRUST uses 0.01), warns with the years, and lets a year
+   with every ring absent through instead of stopping with error [3] or
+   [4] (ca533). With crn.guard = 0.01, curve.floor = 0.02 and
+   max.iterations = 40, ssf() follows the same steps as dplPy's
+   ssf(preset = "crust").
+ - ssf() gains biweight (default TRUE); FALSE uses the arithmetic mean
+   for every chronology, as CRUST does by default. max.iterations = 1 is
+   allowed with return.unconverged = TRUE. With these and the CRUST
+   arguments above, ssf() reproduces CRUST at a fixed number of
+   iterations to about 1e-5 or better (see the help page).
+ - With biweight = TRUE, ssf() has always used the arithmetic mean in
+   place of the biweight, for every year, in any chronology that was
+   zero in even one year, to avoid dividing by zero, and said nothing.
+   It now warns with the years and the iterations, and the chronology
+   has attribute "meanSwitched". On co021, the biweight is zero in 14
+   years (most series have a zero ring in each), so this happens at
+   every iteration, so the biweight and arithmetic-mean runs give the
+   same chronology.
+
+File: R/powt.R, R/powtPrec.R, R/capPOWT.R, R/capPOWTseries.R,
+      R/universalPOWT.R, man/powt.Rd, tests/testthat/test-powt.R
+-----------------------------------------------------------------
+ - powt() gains boxcox. With boxcox = TRUE each series is returned as
+   (x^p - 1)/p, the Box-Cox form of the same power, or log(x) where p <=
+   0, and zero rings in logged series are set to half the smallest ring
+   above zero, with a warning, in place of -Inf. The powers are
+   unchanged. Within a series this is x^p up to a scale and a shift, but
+   it reads in about log units whatever p is and keeps series with
+   different powers on comparable scales; plain x^p with a small p
+   shrinks the spread by about p, which makes ssf()'s fixed stopping
+   rule easy to meet. It is the transform to use before indices by
+   subtraction. It cannot be combined with rescale = TRUE, which undoes
+   the difference. The default, FALSE, gives the same output as before.
+ - powt(rescale = TRUE) now warns when it returns values below zero,
+   naming the series. Put back on its original mean and sd, a logged
+   series can have its narrowest rings below zero (ca533 has 334 such
+   values).
+ - powt() now defaults to method = "cook", which fits a power to each
+   series as Cook and Peters (1997) did. The default was method =
+   "universal", which fits one power to every series in a mixed model
+   with no term for each series. Trees differ in how strongly their
+   spread depends on their level, and one power can leave that
+   dependence in some series while over-correcting others. In simulated
+   collections where half the trees have multiplicative noise and half
+   additive, the universal power under-corrects the first group and
+   over-corrects the second, and the per-series powers do well on both.
+   The universal method's year term does help on some data: on co021,
+   where climate moves the level and spread of neighboring rings
+   together, it leaves less of the dependence than the per-series fit
+   does. Try both. To get the old results, pass method = "universal". A
+   single series now works with the default. dplPy's powt() already
+   defaulted to "cook".
+ - powt(method = "cook") log transforms a series whose spread grows at
+   least as fast as its level (fitted power 1 - b <= 0), with a warning
+   that names it, as method = "universal" already did. It used the
+   absolute value, abs(1 - b), so a slope of 1.4 became a power of 0.4,
+   a weaker transform than the series needed, with no message. The power
+   returned with return.power = TRUE is now the fitted 1 - b, so a value
+   at or below zero marks a logged series. Zero rings in a logged series
+   become -Inf, and a second warning names those series.
+ - powt() guessed the measurement precision, which it uses in place of
+   zero spreads and levels before taking logs, from the decimals of one
+   value padded by format(). A single value with many decimals, such as
+   a ring filled by fill.internal.NA(), moved the precision for the
+   whole collection. On wa082 with series 712011's missing 1900 ring
+   filled, the precision dropped from 0.01 to 1e-7, each of the 102
+   pairs of equal rings got a log spread near -16 where it should have
+   been -4.6, and the median method = "cook" power fell from 0.28 to
+   0.11 (the universal power from 0.22 to 0). The precision now comes
+   from the most common number of decimals, so one odd value doesn't
+   change it. When most values have more than eight decimals, as
+   transformed data do, powt() warns that it can't tell the precision.
+
+File: R/read.pos.R, R/read.rwl.R, man/read.pos.Rd, man/yrs.to.pith.Rd,
+      man/read.rwl.Rd, NAMESPACE, tests/testthat/test-read.pos.R,
+      tests/testthat/pos/
+-----------------------------------------------------------------
+ - New read.pos() reads CooRecorder .pos files, one file or a directory
+   of them, without going through a CDendro .rwl export. Ring widths are
+   measured from the boundary coordinates at full precision, and the
+   earlywood and latewood widths, distance to pith, comments and point
+   coordinates are kept. Undated files are returned apart from dated
+   ones, with relative years. A file that cannot be read safely (older
+   than CooRecorder 7.8, coordinates not marked as millimeters, an
+   unparseable coordinate line) is listed with the reason, and the rest
+   are still read. Seasonwood or crack points after the innermost ring
+   boundary, a sign that CooRecorder saved points out of order, are
+   dropped with a warning. read.rwl(format = "pos") returns the ring
+   widths only, and format = "auto" recognizes a .pos file by its
+   #DENDRO first line. Ported from Kevin Anchukaitis's read_pos() in
+   dplPy, which was modeled on Colin Maher's modendro package.
+ - New yrs.to.pith() estimates a pith offset for rcs() from a distance
+   to pith and the innermost ring widths. It counts the innermost
+   measured ring as 1, as rcs() does; dplPy's yrs_to_pith() counts it as
+   0.
+
+File: R/read.rwl.R, tests/testthat/test-sniff.rwl.R
+-----------------------------------------------------------------
+ - read.rwl() now detects a DPL compact file that opens with title or
+   comment lines. Detection looked for the compact column specification
+   on line 1 only, while read.compact() reads every line before the
+   first series header as a comment. A compact file with a title line
+   was handed to read.tucson(), which returned one meaningless series
+   with warnings in place of the data. Detection now looks at the first
+   line containing ~, as the reader does.
+
+File: R/caps.R, R/helpers.R, R/xdate.report.R, man/caps.Rd and the help
+      pages of the crossdating functions,
+      tests/testthat/test-caps-nyrs.R
+-----------------------------------------------------------------
+ - caps(), and so detrend(method = "Spline"), takes a negative nyrs as a
+   percent of the series length, as ARSTAN does: nyrs = -67 is a 67%
+   spline, the same as nyrs = 0.67. This is the rule dplPy uses. The
+   crossdating functions that take nyrs (corr.rwl.seg(),
+   corr.series.seg(), ccf.series.rwl(), interseries.cor(),
+   rwi.stats.running(), series.rwl.plot(), xskel.plot(),
+   xskel.ccf.plot(), xdate.floater() and xdate.report()) accept it too,
+   resolved against each series' own length. A series too short for the
+   spline is named in the error. caps() now stops when nyrs, after
+   converting a proportion or percent, truncates to less than a 2-year
+   spline. A 0-year spline used to return NaN and a 1-year spline a
+   nearly flat line, with no message. The warning for an nyrs longer
+   than the series now checks the converted value.
+ - xdate.report() stops on an invalid nyrs (0, for example). Its
+   per-series spline screen used to turn the error into an excluded
+   series, so every series was excluded and the report came back with no
+   segment correlations and only a note saying no series could be
+   crossdated.
+
+File: R/helpers.R, R/xdate.report.R, tests/testthat/test-xdate.report.R
+-----------------------------------------------------------------
+ - The nyrs spline in the crossdating functions (corr.rwl.seg(),
+   corr.series.seg(), ccf.series.rwl(), interseries.cor(),
+   rwi.stats.running(), series.rwl.plot(), xskel.plot(),
+   xskel.ccf.plot(), xdate.floater() and xdate.report()) is fitted to
+   log widths, with a warning that names the series, where the ratio to
+   it fails: the curve goes to zero or below, or an index goes over 10.
+   This happens at the end of a short series that falls steeply, where
+   the spline carries the decline on past the last rings. On one 25-year
+   ITRDB series, falling from 17 mm to 1 mm, the curve was 0.011 a year
+   from the end (an index of 99) and -0.32 in the last year. These
+   series used to stop the function, or, with the curve still above
+   zero, pass with the huge index in them. Divided by the log curve the
+   indices are still ratios. Zero rings go into the log fit at half the
+   smallest ring measured. A series the log curve can't fix either still
+   stops. Across the ITRDB, 1,240 of 372,740 series (in 605 of 10,166
+   files) take the log curve at nyrs = 32. xdate.report() crossdates
+   those series now, where it used to leave them out, and names them in
+   a note.
+
+File: R/xdate.report.R, man/xdate.report.Rd,
+      tests/testthat/test-xdate.report.R
+-----------------------------------------------------------------
+ - xdate.report() adds a whole-series test on a record shorter than
+   twice seg.length. On such a record the segments are cut to half the
+   record, and the percentage of problem segments runs high: on an ITRDB
+   submission of 1986-2023, 18-year segments (critical r 0.54) flagged
+   73%. Each series' whole correlation with the master is now also
+   tested against the critical r for its own length, and the summary
+   gives the number and percentage of problem series (32% on that
+   record). The rows are in the new series.test element and a new
+   section of the report. COFECHA, given 50-year segments on that
+   record, tested each series over its whole length but at the critical
+   r for 50 years (0.328), too lenient for 25 to 38 years, and flagged
+   22%. A seg.length longer than half the record still has no effect,
+   and the help page now says so.
+
+File: R/strip.rwl.R, man/strip.rwl.Rd, tests/testthat/test-rwi.R
+-----------------------------------------------------------------
+ - strip.rwl() accepts ring-width indices (class "rwi") and strips them
+   as they are, returning indices. A series is then judged on the
+   variation the chronology will keep. Indices used to be treated as
+   widths and detrended again, with a warning.
+ - strip.rwl() gains nyrs, the stiffness of the spline that raw widths
+   are detrended with before stripping, and detrends once. A message
+   says which spline was used and that stripping indices is the better
+   route. It used to apply a 20-year and then a 200-year spline to the
+   same series. That was a misreading of Fowler and Boswijk (2003), who
+   made two separate sets of indices and stripped each, and it came to
+   the 20-year spline alone, so the default of 20 keeps the old
+   behavior: the indices differ in the third decimal place or beyond,
+   and the series left out are the same in the data sets tried. nyrs =
+   200 gives the paper's other version. The warning about spline
+   stiffness that the second pass raised for every series under 200
+   years is gone.
+ - strip.rwl() reports what stripping cost. EPS over the whole span can
+   rise while the years that few trees reach get worse, because a series
+   that was left out may be one of the few there. When a series is left
+   out the function now prints the years that lost a tree and the years
+   in which EPS for the trees present is lower than before, and the
+   result carries the record as the attribute "dplR.strip": the series
+   left out, rbar and EPS before and after, and the trees and EPS for
+   each year. The series returned are the same as before. The help page
+   gains a caution, after Buras (2017), that a higher EPS is not
+   evidence of a better chronology for reconstructing climate.
+
+File: R/chron.ars.R, man/chron.ars.Rd, man/chron.Rd,
+      tests/testthat/test-chron.R
+-----------------------------------------------------------------
+ - chron.ars() builds the ARSTAN chronology from the residual
+   chronology, as its help page said it did and as Cook (1985)
+   describes. It used to add the pooled AR model to each individually
+   whitened series and average those, which left out the second
+   whitening that the residual chronology gets. Whitening each series
+   with its own coefficients can remove more persistence than the series
+   share, and the mean is then negatively autocorrelated. Where
+   persistence is mostly within trees the ARSTAN chronology inherited
+   that: for wa082 detrended with a spline its lag-one autocorrelation
+   was -0.16 against 0.19 for the standard chronology, and is now 0.10.
+   Collections with shared persistence change less (co021 0.15 to 0.22,
+   ca533 0.47 to 0.52). The ars column changes for every data set, and
+   it is now missing in the same years as res, a few more years at the
+   start than before. std and res are unchanged.
+ - The help page for chron() says that the residual chronology from
+   prewhiten = TRUE need not be white. Each series is whitened
+   separately, and where persistence is mostly within trees their mean
+   is negatively autocorrelated (about -0.2 at lag one for wa082). It
+   points to chron.ars(), which whitens the mean a second time. No
+   change to the function.
+
+File: R/treeMean.R, man/treeMean.Rd, tests/testthat/test-rwi.R
+-----------------------------------------------------------------
+ - treeMean() returns class "rwi" when it is given indices, with the
+   record of how they were detrended. It used to return class "rwl"
+   whatever it was given, so chron(), rwi.stats() and the other
+   functions that want indices warned that tree means of indices were
+   ring widths. The help page had na.rm backwards: na.rm = FALSE is the
+   one that keeps only the years where a tree's samples overlap.
+
+File: R/summary.rwi.R, man/as.rwi.Rd, tests/testthat/test-rwi.R
+-----------------------------------------------------------------
+ - summary() of ring-width indices lists any ratio index far above the
+   rest of its own series (a robust z-score of the log index over zcrit,
+   default 5), with its year and whether it is at the start, end or
+   middle of the series. A growth curve that comes close to zero at an
+   end of a series inflates the ratio there (Cook and Peters 1997), and
+   nothing in the summary showed it: detrend(wa082, method =
+   "AgeDepSpline") ends 712082 at an index of 11.95 over a curve of 0.08
+   mm and the collection statistics hardly move. Every index the check
+   lists in the on-board data sets is in the first or last few rings of
+   a series. Differences are not tested. The per-series table gains a
+   column extreme.
+
+File: R/plot.crn.R, man/plot.crn.Rd
+-----------------------------------------------------------------
+ - plot.crn() gains xlab and ylab, and passes ... on to plot(). Axis
+   labels and graphical parameters such as col were silently ignored
+   before. One ylab labels the chronology panels and leaves sample depth
+   and running rbar alone; a vector labels each panel. A chronology
+   column with a name dplR does not know is now plotted as a chronology
+   instead of stopping with an error.
+
+File: R/morlet.R, man/morlet.Rd, man/wavelet.plot.Rd,
+      tests/testthat/test-morlet.R
+-----------------------------------------------------------------
+ - morlet() has a lag1 argument, the lag-one autocorrelation of the
+   noise its significance levels test against. It was set to 0 inside
+   the function, so the contours wavelet.plot() draws have always been a
+   test against white noise, and the help page didn't say so. A
+   chronology with persistence has more power at long periods than white
+   noise, so long periods passed easily: on the co021 standard
+   chronology, 47% of the plane inside the cone of influence at periods
+   over 32 years passes at the 95% level against white noise and 23%
+   against red noise with the chronology's own lag-one autocorrelation.
+   The default is still 0, so existing plots don't change. lag1 = NULL
+   estimates it from the series. The help pages for morlet() and
+   wavelet.plot() say what the test is.
+
+File: R/redfit.R, tests/testthat/test-redfit.R
+-----------------------------------------------------------------
+ - redfit() printed its warning for an AR(1) estimate above 1 as a
+   vector, c("redfitGetrho returned rho = %f, forced to zero",
+   "1.0055..."), because the message was built with gettext() in place
+   of gettextf(). It now reads "redfitGetrho returned rho = 1.005554,
+   forced to zero". A heavily smoothed series, such as a 32-year
+   pass.filt() low-pass of a chronology, triggers it.
+
+File: R/rwl.stats.R, man/rwl.stats.Rd, tests/testthat/test-rwl.stats.R
+-----------------------------------------------------------------
+ - rwl.stats(), and so summary() of an rwl object, no longer stops on a
+   series with no values. Such series are what x[rows, ] leaves when a
+   collection is cut to years some series don't reach, which [ keeps on
+   purpose, and the whole table used to fail with "'ts' object must have
+   one or more observations", which named neither the series nor the
+   cause. The series now keeps its row, with a length of 0 and NA for
+   every statistic, and a warning names it and points to window() and
+   subset(). Of 14 common functions tried on co021 cut this way, these
+   two were the only ones that failed.
+
+File: R/pass.filt.R, man/pass.filt.Rd, tests/testthat/test-pass.filt.R
+-----------------------------------------------------------------
+ - pass.filt() stops with a plain message when W can't be used. A period
+   longer than half the series used to fail with "only 0's may be mixed
+   with negative subscripts" (the series is padded at each end by twice
+   the longest period). A two-element W that mixed a frequency and a
+   period, such as c(0.05, 5), was read as two periods and failed inside
+   signal::butter(). Frequencies at or above 0.5 and periods of 2 or
+   less now stop too, with a message naming the limit. The help page
+   says so.
+
+File: R/bai.out.R, man/bai.out.Rd, tests/testthat/test-bai.out.R
+-----------------------------------------------------------------
+ - bai.out() warns, and names the series, when a series' ring widths add
+   up to more than the radius (diam / 2). Working in from the bark, the
+   radius then reaches zero before the innermost rings are used up, and
+   those rings get areas that are too small or negative. This used to
+   happen silently: on gp.rwl with the diameters inside the bark from
+   gp.dbh, 65 rings in five series came out negative, and two more
+   series had inner areas that were too small. The help page says so and
+   points to bai.in() and bakker().
+
+File: R/bakker.R, man/bakker.Rd, tests/testthat/test-bakker.R
+-----------------------------------------------------------------
+ - bakker() returns data frames with the years and series of rwl, as its
+   help page said it did, and the ring areas as class bai, with the
+   dplR.bai record, like bai.in() and bai.out(). Both parts used to be
+   matrices.
+
+File: xdate.report.R, tests
+-----------------------------------------------------------------
+ - With prewhiten = FALSE and ar.order.max missing, ar.order.max is set to
+   NULL. Before, check.normalize.args() refused the default cap and the
+   report tested no segments (it said so in its notes).
+
+File: xdate.floater.R, man/xdate.floater.Rd, tests
+-----------------------------------------------------------------
+ - Defaults now match xdate.report(): nyrs = 32 (was NULL),
+   ar.order.max = 3 (was NULL, AIC with no cap), method "pearson" first
+   (was "spearman"). If 'n' is given and 'nyrs' is missing, nyrs is set to
+   NULL so the Hanning filter still works on its own.
+ - With prewhiten = FALSE and ar.order.max missing, ar.order.max is set to
+   NULL, since check.normalize.args() refuses a cap that does nothing.
+ - Bug fix: with the Hanning filter (n) the end year ignored the n/2 rings
+   the filter takes off the end of the series, so every floater was placed
+   n/2 years early. nTrail counts them and is added to the end year.
+
+File: rwl.check.R, rwl.report.R, man/rwl.check.Rd, man/rwl.report.Rd,
+      vignettes/intro-dplR.Rmd, tests
+-----------------------------------------------------------------
+ - rwl.report() deprecated (.Deprecated, pointing to rwl.check()).
+   print.rwl.check() opens with the description rwl.report() gave:
+   provenance header, series, span, mean length, mean (SD) AR1, mean (SD)
+   correlation with the master. check.crossdating() keeps r0 and the
+   overlap as attr "series.cor" on its findings; the result gains a
+   per-series table, $series, and $meta gains mean.length, mean.ar1,
+   sd.ar1, mean.cor, sd.cor, n.cor, cor.computed and provenance.
+   provenance.summary() and cat.provenance() are shared by both print
+   methods. summary.rwl.check() columns are unchanged.
+ - rwl.check() warns on "rwi" and "bai" objects.
+ - The unreadable-file branch gave RWL_CHECK_ERROR no severity, so it
+   printed "0 error(s)"; printing it failed in span.text() and
+   summary.rwl.check() failed on the missing meta fields.
+ - A file name deparsed from the call no longer runs the file checks
+   (label.only); directories are skipped too.
+ - Data examples (ca533, co021, nm046, wa082) and the vignette use
+   rwl.check().
+
+File: rwl.check.R, tests/testthat/test-rwl.check.R
+-----------------------------------------------------------------
+ - RWL_UNCHECKABLE named interior gaps as the reason whenever
+   high.pass() refused a series, but high.pass() also refuses a series
+   whose spline reaches zero or below. A long run of zeros does that:
+   mi021's PLK18A (zero from 11 to 1701 and through 1990-1999, no NA)
+   was said to have gaps. The message now says which: gaps, or a
+   spline that reaches zero or below or could not be fitted. It gives
+   no advice about the cause; a long run of zeros already has
+   RWL_ZERO_RUN.
+
+File: read.tucson.R, rwl.check.R, tests/testthat/test-read.tucson.R
+-----------------------------------------------------------------
+ - read.tucson() warns, as event NO_STOP_MARKER, when a series' last
+   line ends without 999 or -9999, naming the series. The stop marker is
+   the only statement of precision in the file, and without one the
+   reader assumes 0.01 mm, so a 0.001 mm series that lost its -9999 was
+   read ten times too large with nothing said. dplPy's reader already
+   warned about this. The message says when other series in the file
+   end in -9999. Negative pads after a marker (az030's 134201 ends
+   "999    -8") do not count as a missing marker. rwl.check() reports
+   the event as RWL_NO_STOP_MARKER (provenance, warning); strict = TRUE
+   refuses. Values read are unchanged. Sweep of 6,807 ITRDB ring-width
+   files, Oct 2026: one hit, chil012, where a stray 1940 line for AGU261
+   after its stop marker is renamed AGU261X and has no marker of its
+   own. Found writing the Tucson aside of Learning to Love dplR.
+
+File: rwl.meta.R, man/rwl.meta.Rd, tests/testthat/test-rwl.meta.R, NAMESPACE
+-----------------------------------------------------------------
+ - New rwl.meta() and print.rwl.meta(): the provenance record from
+   read.tucson()/read.sheet() and the dplR.detrend record, in one list,
+   with the Tucson header parsed by itrdb.header() and the data's own
+   span and series count beside it. NULL with a message when there is
+   no record. Internal meta.record() does the work without the message.
+
+File: rwl.report.R, man/rwl.report.Rd
+-----------------------------------------------------------------
+ - rwl.report() takes its header block from meta.record(), which parses
+   the header only when the reader was read.tucson(). read.sheet()
+   comment lines used to go through itrdb.header() and print as
+   "Site: # Site urricane Ridge ...". The "Site: not given" line is now
+   printed for Tucson files only.
+
+File: data/me044.rda, man/me044.Rd, tests/testthat/test-rwl.check.R,
+      tests/testthat/test-rwl.meta.R
+-----------------------------------------------------------------
+ - New data set me044 (ITRDB ME044, Howland Forest TSCA). Read from the
+   itrdbMeasurementsClone copy (NOAA modified 2021-01-08) with
+   read.tucson() defaults; provenance$file set to the NCEI URL. Chosen
+   from a screen of 364 east-coast ring-width files for a full header, a
+   clean read and a stand-wide growth increase in the 1910s-20s.
+
+File: rwl.check.R, man/rwl.check.Rd, tests/testthat/test-rwl.check.R
+-----------------------------------------------------------------
+ - rwl.check() gains RWL_SERIES_SCALE (values group, warning) and
+   scale.ratio in rwl.check.control() (default 5, NA to turn off). Each
+   series' median positive ring is compared with the median of the
+   other series' medians; at least three series with ten positive rings
+   are needed. The case it is for: a 0.001 mm series in a Tucson file
+   whose -9999 stop marker is lost is read at 0.01 mm with no message,
+   ten times too wide, and survives crossdating (correlation is blind to
+   scale) and RWL_IMPLAUSIBLE_MEAN (which looks at the collection).
+   Sweep of 6,776 ITRDB ring-width files, Oct 2026: factor >= 5 flags
+   282 series in 161 files, >= 10 flags 19 series in 11, including
+   cana269 (about a third of the series at a tenth of the rest), mi021
+   PLK18A and az608 SMU02A. Found writing the Tucson aside of Learning
+   to Love dplR.
+
+File: write.tucson.R, tests/testthat/test-write.tucson.R
+-----------------------------------------------------------------
+ - write.tucson() warns when values are finer than 'prec' and are
+   rounded on their way into the file. They always were rounded, and
+   silently: a width of 0.123 written at the default prec = 0.01 read
+   back as 0.12, so a lab measuring to 0.001 mm that forgot 'prec' lost
+   the third decimal place in every ring with nothing said. One
+   warning per call, with counts, the largest change and up to five
+   series names. At prec = 0.01 it suggests prec = 0.001; at 0.001 it
+   says the format holds nothing finer and points to write.sheet().
+   Negative values are not counted (they are written as the missing
+   data sentinel), and a tolerance of 1e-6 in units of 'prec' keeps
+   floating point (0.29 * 100) from tripping it. The existing tests
+   that write 0.001 mm data at prec = 0.01, or Linear fills, now
+   suppress the warning. Found writing chapter 3 of Learning to Love
+   dplR.
+
+File: strip.rwl.R, tests/testthat/test-rwi.R
+-----------------------------------------------------------------
+ - strip.rwl() stopped with "arguments imply differing number of
+   rows" whenever it removed a series, so it only worked on data
+   where nothing was stripped. Since detrend() returns class "rwi",
+   taking a series out with "[" trims the years left empty, and the
+   removed series no longer had the same rows as the rest when the
+   function tried putting it back. The indices are now held as a plain
+   data.frame inside the function. The same mismatch would have put
+   the per-year comparison of comp.plot = TRUE on the wrong years.
+
+File: detrend.series.R, tests/testthat/test-difference.R
+-----------------------------------------------------------------
+ - detrend.series() with method = "Ar" and return.info = TRUE returned
+   the mean of the AR residuals as the curve. Since the fix for GitHub
+   issue 22 the residuals are rescaled by the mean of the series, so
+   the curve returned was not the value used. It is now the mean of
+   the series. The index itself is unchanged.
+
+File: rwl.check.R, man/rwl.check.Rd, tests/testthat/test-rwl.check.R
+-----------------------------------------------------------------
+ - rwl.check() gains RWL_ZERO_RUN, a warning for a run of zeros in a
+   series at least zero.run long (new in rwl.check.control(), default
+   10). Such a run used to be an RWL_CONSECUTIVE_ZERO note reading
+   "N consecutive absent rings", which is the wrong diagnosis: a few
+   absent rings in a row can be real, but cana220's wpp121 is zero for
+   550 years between measurements on either side. That is filler for
+   wood that could not be measured, typed into the file to hold the
+   dates. In the 6,807 ring-width files of the ITRDB clone, read with
+   gaps as NA so that every zero is one the investigator typed, there
+   are 169 runs of ten or more zeros in 58 files (53 runs of fifty or
+   more, in 16). An object read with read.tucson.legacy() shows its
+   zero-filled gaps the same way. RWL_ZERO_RUN is the zero-valued twin
+   of RWL_REPEATED_VALUE, which already warns about a non-zero
+   constant, and a warning for the same reason: the values are
+   placeholders that later calculations treat as growth. A run is
+   reported under one id, not both. Ten is a judgment: the check
+   cannot know what the investigator meant, and a shorter filler run
+   stays a note.
+File: R/kalman.ar.R, man/kalman.ar.Rd, man/kalman.spec.Rd,
+      man/profile.kalman.ar.Rd, NAMESPACE,
+      tests/testthat/test-kalman.ar.R
+-----------------------------------------------------------------
+ - kalman.ar(), kalman.spec() and profile.kalman.ar() are experimental
+   and say so in a note on their help pages. Arguments, defaults and
+   the objects returned may change. See TODO for what is open.
+ - New kalman.ar(): time-varying AR(p) model. The coefficients are the state
+   of a state-space model, a random walk ("rw1") or with a random walk
+   in their slopes ("rw2"), estimated by the Kalman filter and a
+   fixed-interval smoother. Written in R, no new dependency. The
+   variance ratio lambda is searched for on a grid in log10 and then
+   by optimize(), or set by the user. The order has no default.
+ - New kalman.spec(), with print and plot methods: the AR spectrum of
+   each year from the kalman.ar() coefficients, scaled as spec.ar().
+ - The "rw2" state is the coefficients and their slopes. Carrying
+   a[t] and a[t-1] is the same model but lost the slope to rounding
+   at small lambda and the filter diverged.
+ - The log-likelihood leaves out the first d prediction errors (d the
+   length of the state). The fixed-coefficient AR model is run through
+   the same filter over the same years for comparison. Under "rw2",
+   lambda = 0 is not that model: it has coefficients linear in time.
+ - Internal NA: a year is used only if it and its p lags have values.
+   A message gives the number of years lost.
+ - Tests: lambda = 0 against lm() on the lags; the smoother against a
+   direct solution of the penalized least squares problem, both
+   priors; invariance to units; the spectrum against the formula; a
+   simulated cycle drifting from 12 to 5 years.
+ - New profile.kalman.ar(), with print and plot methods: log-likelihood and
+   the number of years with non-stationary coefficients over a grid of
+   lambda, beside the fixed-coefficient model. Maximum likelihood is
+   weakly determined for the series tried (sunspot.year, ca533), and a
+   hand-set lambda should be shown with what it costs.
+ - kalman.ar() gains variance = "varying" and nu. The innovation variance is
+   sigma2 * r[t] with log r a random walk. r comes from a local level
+   model for the log squared one-step prediction errors (Harvey, Ruiz
+   and Shephard 1994), with a small offset against errors near zero;
+   nu, the step variance, by quasi-likelihood. The filter is run with
+   r, r is estimated again, and lambda too if it is being estimated,
+   until r changes by less than 1e-3 in log (20 rounds at most, then a
+   warning). The fixed-coefficient comparison and profile() use the
+   same r. kalman.spec() scales each year by its own variance. New
+   element sigma2.t in both objects.
+ - On simulated series: a ramp in sd from 1 to 3 over 800 years is
+   followed (correlation 0.997 in one series) but pulled toward the
+   middle (1.4 to 2.6). With constant variance nu = 0 in 85 of 100
+   series. A 60-year burst of sd 3 in 800 years, 200 series: the
+   estimate inside the burst is 1.6 times that outside (median; 1.1 to
+   1.9), so about half the true change. AIC preferred moving
+   coefficients over fixed in 26% of constant-variance fits and 14% of
+   varying fits (5% when there is no burst). The option reduces the
+   misreading of a variance change as a change in coefficients; it
+   does not remove it.
+ - On ca533 the innovation sd runs only from about 0.18 to 0.25 and is
+   at its average around 1400. The multidecadal swing there is not a
+   change in one-step predictability and this option does not show it.
+ - Not compared with TSSS::tvar(), which is not installed here, nor
+   with Ed Cook's programs, which we have not seen.
+
+File: tests/testthat/test-dplR.R
+-----------------------------------------------------------------
+ - The overall correlation tests for corr.rwl.seg() and
+   corr.series.seg() allow a tolerance of 1e-5. They expected a
+   Spearman rho of exactly -1 for a reversed series and got
+   -0.99999783 on the r-universe Linux x86_64 builds, on some commits
+   and not others; every other platform and CRAN passed. The test
+   series is a 50-value ramp repeated ten times, so it is almost all
+   ties, and rounding that splits a tie moves the rank correlation by
+   a few parts per million. No change to either function.
+
+File: man/gp.rwl.Rd, man/gp.po.Rd, man/gp.d2pith.Rd, man/gp.dbh.Rd
+-----------------------------------------------------------------
+ - Fuller help for the Gus Pearson data. gp.rwl: the class, the span,
+   how series are named (tree number and core letter), units and
+   precision, counts of rings and zeros, the companion data sets and
+   the functions that take them, read.ids() for its two cores per
+   tree, and examples. gp.po: what a pith offset is, with the cambial
+   age of a ring worked out, and examples for cms(). gp.dbh: the help
+   named columns "series" and "dbh"; they are ID, DBH and BARK.
+   Cross-references among the four.
+ - The site is described in one sentence and Biondi (1996, 1999) are
+   cited for its history. Nothing is said about which trees of those
+   papers the data are: see the comment in gp.rwl.Rd. The counts match
+   the large pines of Biondi (1999) exactly (29 trees, 16,408 rings,
+   194 zeros), but that is an inference and Franco should confirm it
+   before the help says so.
+
+File: i.detrend.R, i.detrend.series.R, man/i.detrend.Rd,
+      man/i.detrend.series.Rd
+-----------------------------------------------------------------
+ - Both functions point to the iDetrend app: a message, once in a
+   session, when either is called, and a note on each help page.
+   They choose a method at the keyboard from one static plot per
+   series. The rigidity of a curve cannot be changed and seen, a
+   series cannot be gone back to, and only the method's name is kept.
+   iDetrend (rewritten Oct 2026 on dplR 1.8.0) does the job with the
+   curve on screen and writes the R code that reproduces the indices.
+   Not deprecated: old scripts still run and return what they did.
+
+File: xdate.floater.R, tests/testthat/test-xdate.floater.R
+-----------------------------------------------------------------
+ - xdate.floater() works when the series is longer than the master.
+   The search loop had three cases (series off the end of the master,
+   inside it, off the start), written for a series shorter than the
+   master. A longer series fell through them with indices below 1 and
+   stopped in cor.test() with "'x' and 'y' must have the same length".
+   One rule now covers every position. Checked against 1.8.0 on co021:
+   floaterCorStats is identical wherever the old code ran. Found by
+   running xDateR over a sample of ITRDB files.
+ - Stops when series has NA inside it, naming the years (or
+   positions). The function dropped every NA, meant for the NA before
+   and after a series taken from an rwl. An NA inside was dropped too:
+   the gap closed, the rings on either side were out of step by the
+   length of the gap, and the best fit dated one part or neither. In
+   the ITRDB test, 3 of 67 series were misdated this way (bulg001
+   653111, fran038n 621031, russ139t 053071).
+ - Stops with a message when min.overlap is more than the years in
+   the master after detrending.
+ - plot.floater() draws when the master holds one series (same fix as
+   seg.plot() below).
+ - NAMESPACE: registered plot.floater() and print.floater(). They
+   were documented but not registered, so plot() on the returned
+   object stopped ("'x' is a list, but does not have components 'x'
+   and 'y'") and print() listed the whole object. make.plot = TRUE
+   worked because that call is made inside the namespace.
+ - First tests for xdate.floater().
+
+File: seg.plot.R, tests/testthat/test-seg.plot.R
+-----------------------------------------------------------------
+ - seg.plot() draws an rwl that holds one series. The axis labels
+   were thinned with seq(2, n.col, by=2), which stops with "wrong sign
+   in 'by' argument" when n.col is 1. Found by running xDateR over a
+   sample of ITRDB files: the archive has files with a single series.
+
+File: read.tucson.R, tests/testthat/test-read.tucson.R
+-----------------------------------------------------------------
+ - read.tucson() honors a stop marker in an eleventh field, past
+   column 72 (GitHub issue 40, reported by CaoJH0). A line of ten
+   measurements has no room for its terminator inside columns 13-72,
+   and some writers put it at columns 73-78 rather than on a line of
+   its own. The reader truncates at column 72 and dropped the marker
+   with the rest of the overflow, so the precision pass found no -9999
+   on the series' last line and fell back to 0.01 mm: a 0.001 mm
+   series came back ten times too large, with no warning and no
+   error under strict = TRUE. This is in 1.8.0 as released.
+   read.tucson.legacy() reads the eleventh field and was right.
+   The marker is now kept in its own column (ovfTerm) and consulted
+   in the two places that ask whether a line ends a record: the block
+   cut and the precision flag. V1 is not changed, so columns 13-72
+   still hold at most ten values for everything downstream. -9999 is
+   taken wherever it is the only thing past column 72. 999 is taken
+   only after a full line of ten values, since after a short line a
+   lone 999 at column 73 is more likely a trailing count column. The
+   read is silent: there is one reading and it is now the one
+   returned. None of the 10,167 rwl files in the ITRDB clone has this
+   layout, so no archive result changes.
+
+File: fill.internal.NA.R, man/fill.internal.NA.Rd, man/read.tucson.Rd,
+      man/write.tucson.Rd, tests/testthat/test-fill.internal.NA.R
+-----------------------------------------------------------------
+ - fill.internal.NA() gains fill = "Chron" and two arguments that only
+   it uses, nyrs (default 20) and min.series (default 3). "Mean",
+   "Spline" and "Linear" look only at the series being filled, so the
+   value they put in a gap says nothing about the year. "Chron" takes
+   the year's value from the other series. It follows the outline of
+   subroutine fillin in ARSTAN (Cook and Krusic, 49v1), which fills
+   every gap it finds before detrending: fit a 20-year spline to each
+   series and divide; take a robust mean of the indices; express the
+   gap years of the mean in standard deviations and give them the mean
+   and standard deviation of the gapped series' indices; multiply by
+   that series' spline; do not go below zero.
+   It is not a port and will not match ARSTAN's numbers. caps() takes
+   no weights, so the gap is bridged with a straight line before the
+   spline is fitted, where ARSTAN weights the gap years out. The mean
+   leaves out the series being filled, where ARSTAN's includes it.
+   ARSTAN's second detrending of the mean and its variance
+   stabilization are not done. tbrm() is used with its default
+   constant of 9, where ARSTAN uses 7.5. Only NA is a gap, where
+   ARSTAN takes any negative value, and zero too under a
+   transformation.
+   Where ARSTAN is silent, this is not. A gap year with fewer than
+   min.series other series stops the call, names the series and
+   years, and fills nothing; ARSTAN fills from one series and leaves
+   the value missing if there is none. A series to be filled that has
+   no usable growth curve (fewer than three measurements, or a spline
+   that reaches zero) stops the call. An estimate below zero is set
+   to zero with a warning that names the series and years, since a
+   zero reads as a locally absent ring. Negative values in the data
+   are refused.
+   On co021, removing one ring at random 400 times, the RMSE of the
+   estimate was 0.115 mm against 0.260 for "Linear", 0.311 for
+   "Spline" and 0.322 for "Mean", and the correlation with the
+   measured value 0.95 against 0.70, 0.61 and 0.40. For ten-year gaps
+   the RMSE was 0.189 against 0.280 for "Linear". co021 crossdates
+   very well, so this is a favorable case. In 1,496 single-ring
+   trials 43 estimates were set to zero, and 27 of those rings were
+   measured as zero.
+   The help page has a section on the method with its assumptions
+   (ring widths, a common signal, correct dating, gaps short relative
+   to nyrs) and its limits (estimates not marked as such, circular
+   with respect to rbar, EPS and sample depth, full variance rather
+   than a regression estimate, off the measurement grid).
+   read.tucson(), read.sheet() and write.tucson() pass their
+   fill.internal.NA argument straight through, so "Chron" works
+   there with the default nyrs and min.series.
+
+File: insert.ring.R, NAMESPACE, man/insert.ring.Rd,
+      tests/testthat/test-insert.ring.R
+-----------------------------------------------------------------
+ - insert.ring() and delete.ring() are now S3 generics. The default
+   methods are the old vector functions. New rwl methods edit one
+   series of an rwl object in place:
+   delete.ring(rwl, series = "50A", year = 1950) returns the rwl.
+   Editing a collection used to mean pulling the series out with its
+   years, editing it, and putting it back, which is easy to get wrong:
+   with fix.length = TRUE a measurement can fall off the end; rows
+   rebuilt with the rwl `[` method are refused when the years are not
+   consecutive; and as.data.frame() on a list renames a series such as
+   "704071" to "X704071". xDateR's editRing() had to do all of this to
+   edit safely, and printed itself into every report so the R code
+   there would run. The rwl methods edit the series on its own span
+   (interior gaps kept in place as NA) with fix.length = FALSE, then
+   put it back, adding or trimming years at the ends of the rwl. The
+   class and attributes, including the read.tucson() record, are kept.
+   'year' means what it does for vectors: the ring deleted, or the ring
+   the new one follows. 'fix.length' is refused for an rwl, since
+   nothing is dropped.
+ - insert.ring() on a vector warns when fix.length = TRUE drops a
+   measurement to keep the length. That happens when the series starts
+   (with fix.last = FALSE, ends) on the first (last) year of the
+   vector, and the ring was lost without a word. Padding NA is still
+   dropped silently.
+
+File: corr.rwl.seg.R, tests/testthat/test-corr.rwl.seg.R
+-----------------------------------------------------------------
+ - corr.rwl.seg() is about three times faster on large collections,
+   with the same results. As in interseries.cor() below, each
+   leave-one-out master was built for every year of the collection;
+   it is now built over its series' span plus lag.max years, which
+   covers every bin the series is tested in, every lag searched, and
+   the overall correlation. The rows of each bin are also found once
+   rather than once per series. chin067 (597 series) goes from 45.3 s
+   to 13.3 s with lag.max = 5. The complete result (correlations,
+   p-values, best lags, flags) is identical to before on dplR's example
+   data, nm572, ausl024, chin067, ak006, co604 and the xDateR demo
+   data, across lag.max, bin.floor, floor.plus1, n, nyrs, prewhiten,
+   biweight, method, and a master given as a vector or data.frame.
+
+File: normalize.xdate.R, tests/testthat/test-interseries.cor.R (new)
+-----------------------------------------------------------------
+ - interseries.cor() is four to six times faster on large collections,
+   with the same results. Nearly all its time went on the leave-one-out
+   masters, and each was built for every year of the collection,
+   although the correlation that uses it drops the years its series
+   has no value. Each master is now built only in its series' years.
+   chin067 (597 series over 4649 years) goes from 34.6 s to 7.8 s;
+   with the rwl.report() fix below, rwl.report() goes from 72.4 s to
+   8.3 s. Results on dplR's example data and on nm572, ausl024, chin067,
+   ak006, co604 and the xDateR demo data, under seven combinations of
+   n, nyrs, prewhiten, biweight and method, are identical to before.
+   normalize.xdate(leave.one.out = TRUE), used only by
+   interseries.cor(), now returns NA in a master's other years.
+
+File: rwl.report.R, tests/testthat/test-rwl.report.R
+-----------------------------------------------------------------
+ - rwl.report() computed interseries.cor() twice, once for the mean and
+   once for the SD, and that is nearly all its run time (73 s on the
+   597-series chin067). It is computed once; the values are unchanged.
+
+File: fill.internal.NA.R, man/fill.internal.NA.Rd,
+      tests/testthat/test-insert.ring.R
+-----------------------------------------------------------------
+ - fill.internal.NA() gains 'series', the series to fill. The default
+   is every series, as before.
+ - fill.internal.NA() now returns 'x' with its class and attributes.
+   It rebuilt its result as a plain data.frame, so an rwl came back
+   without its class or its read.tucson() record, and functions that
+   check for ring widths no longer saw ring widths. The values are
+   unchanged.
+
 * CHANGES IN dplR VERSION 1.8.0
 
 File: detrend.R, detrend.series.R, i.detrend.series.R, man/detrend.Rd,

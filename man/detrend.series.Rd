@@ -153,7 +153,10 @@ detrend.series(y, y.name = "", make.plot = TRUE,
   The \code{"Spline"} approach uses a spline where the frequency
   response is 0.50 at a wavelength of 0.67 * \dQuote{series length in
   years}, unless specified differently using \code{\var{nyrs}} and
-  \code{\var{f}} in the function \code{\link{caps}}. If some of the fitted 
+  \code{\var{f}} in the function \code{\link{caps}}. For this method
+  \code{\var{nyrs}} can be years, a proportion of the series length (0
+  to 1) or, as in ARSTAN, a negative percent of it (-67 for a 67\%
+  spline). If some of the fitted
   values are not positive then method \code{"Mean"} is used.
 
   These methods are chosen because they are commonly used in
@@ -295,8 +298,22 @@ series <- co021[, 4]
 names(series) <- rownames(co021)
 series.rwi <- detrend.series(y = series, y.name = names(co021)[4],
                              method=c("ModNegExp", "ModHugershoff"),
-                             verbose = TRUE, return.info = TRUE, 
+                             verbose = TRUE, return.info = TRUE,
                              make.plot = TRUE)
+
+# When the negative exponential cannot be fit. HOW23B, an eastern
+# hemlock from Howland Forest, grows in bursts (at about ages 35, 105
+# and 150) with slow growth between. No declining curve fits that, so
+# the fit falls back to a straight line, and the bursts stay in the
+# indices as long swings away from 1. The spline follows them.
+data(me044)
+series <- me044[, "HOW23B"]
+names(series) <- rownames(me044)
+series <- series[!is.na(series)]
+series.rwi <- detrend.series(y = series, y.name = "HOW23B",
+                             method = c("ModNegExp", "Spline"), nyrs = 32,
+                             return.info = TRUE)
+series.rwi$model.info$ModNegExp$method  # "Line"
                              
 # A dirty dog.
 # In the case of method=="Spline" the function carries-on

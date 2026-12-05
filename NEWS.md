@@ -1,3 +1,40 @@
+# dplR 1.9.0 (development)
+
+ChangeLog has the full record, with the reasons for each change.
+
+## Changes that can alter results or break code
+
+* `ssf()` with indices by division now puts each signal-free series back on its mean by a ratio, as CRUST does. It used to add a constant, which could push narrow rings below zero and stop the function. Every `ssf()` chronology made by division changes, and there is no option to get the old one; use dplR 1.8.0 to reproduce one.
+* `ssf()` gains `pos.slope`, default `FALSE` as in `detrend()`. It used to fit the age-dependent spline with `pos.slope = TRUE`, so chronologies made with `method = "AgeDepSpline"` change. `pos.slope = TRUE` gives the old curves.
+* `ssf(return.info = TRUE)` returns a plain list. It had class `"crn"`. Code that takes elements out with `$` or `[[` is unaffected.
+* `powt()` defaults to `method = "cook"`, a power for each series. The old default, `"universal"`, is still available. With `"cook"`, a series whose fitted power is at or below zero is now logged (it used the absolute value), and `return.power = TRUE` returns the signed power. The guess at the measurement precision no longer moves with one odd value, such as a filled ring.
+* `chron.ars()` builds the ARSTAN chronology from the residual chronology, as Cook (1985) describes. The `ars` column changes for every data set; `std` and `res` do not.
+* `xdate.floater()` defaults now match `xdate.report()`: a 32-year spline, an AR order of at most 3 and Pearson's correlation. With the Hanning filter (`n`) it placed floaters `n/2` years too early; that is fixed.
+* The crossdating functions fit their `nyrs` spline to log widths, with a warning, where the ratio fails at the end of a short series that falls steeply. Those series used to stop the function or pass with a very large index.
+* `strip.rwl()` detrends raw widths once, with a spline of `nyrs` years (default 20), where it applied a 20-year and then a 200-year spline. Indices differ in the third decimal place or beyond. Indices (class `"rwi"`) are now stripped as they are.
+* `read.tucson()` honors a stop marker written past column 72. Such a 0.001 mm series was read as 0.01 mm, ten times too large. No ITRDB file has this layout.
+* `fill.internal.NA()` returns the class it was given, `treeMean()` returns class `"rwi"` when given indices, and `bakker()` returns data frames, its areas of class `"bai"`. They used to return a plain data.frame, class `"rwl"` and matrices.
+* `rwl.report()` is deprecated. `rwl.check()` now opens with the same description of the collection.
+
+## New features
+
+* `sim.collection()` simulates a tree-ring collection from Cook's linear aggregate model, with dating errors planted in it, and returns each simulated component beside the widths, so a method can be checked against a known answer. It is the simulator in the Learning to Love dplR book.
+* `read.pos()` reads CooRecorder `.pos` files, and `read.rwl(format = "pos")` recognizes them. `yrs.to.pith()` estimates a pith offset for `rcs()` from the distance to pith.
+* `powt(boxcox = TRUE)` returns the power transform in Box-Cox form, and `ssf(difference = TRUE)` now runs on input below zero. On 5,067 ITRDB ring-width collections, `ssf()` by subtraction after this transform converged for about 99%, against 57% by division with the age-dependent spline at the defaults.
+* `ssf()` gains `curve.floor`, `crn.guard`, `biweight` and `return.unconverged`. With them it follows CRUST's steps; the help page gives the settings. Its errors name the series, years and cause, and a series with gaps inside it is refused before any fitting.
+* `rwl.meta()` returns the metadata an rwl, rwi or bai object carries. New data set `me044`, eastern hemlock at Howland Forest, Maine, with a full ITRDB header.
+* `rwl.check()` gains `RWL_SERIES_SCALE`, for a series about ten times too wide or narrow, `RWL_ZERO_RUN`, for a long run of filler zeros, and `RWL_NO_STOP_MARKER`. `read.tucson()` warns when a series has no stop marker.
+* `insert.ring()` and `delete.ring()` work on a whole `rwl` object. `fill.internal.NA()` gains `series` and `fill = "Chron"`, which estimates a missing ring from the other series.
+* `caps()` and the crossdating functions take a negative `nyrs` as a percent of the series length, as ARSTAN and dplPy do: `nyrs = -67` is a 67% spline.
+* `xdate.report()` adds a whole-series test on a record shorter than twice `seg.length`.
+* `morlet()` gains `lag1`, the lag-one autocorrelation of the noise its significance levels test against. The default, 0, keeps the old test against white noise.
+* `summary()` of ring-width indices lists indices far above the rest of their series, which usually mark a growth curve near zero at an end.
+* `write.tucson()` warns when it rounds values to `prec`.
+* `kalman.ar()` and `kalman.spec()`, for evolutive spectra, are new and experimental.
+* `plot.crn()` gains `xlab` and `ylab` and passes `...` on to `plot()`.
+* `corr.rwl.seg()` is about three times faster and `interseries.cor()` four to six times faster on large collections.
+* `i.detrend()` points to the iDetrend app (<https://github.com/OpenDendro/iDetrend>). It works as before.
+
 # dplR 1.8.0
 
 A large release. This file lists what users need to know; the ChangeLog
@@ -44,7 +81,7 @@ has the full record, with the reasons for each change.
   statistics functions, next to `n` and `prewhiten`. Arguments after
   them passed by position now shift. An old call that shifts stops with
   an error; none silently changes meaning.
-* `csv2rwl()` is deprecated in favour of `read.sheet()`, and may refuse
+* `csv2rwl()` is deprecated in favor of `read.sheet()`, and may refuse
   files it used to accept wrongly.
 
 ## New features

@@ -78,8 +78,10 @@ S3method(plot, rwl)
 S3method(plot, rwi)
 S3method(print, redfit)
 S3method(print, rwl.report)
+S3method(print, rwl.meta)
 S3method(print, rwl.check)
 S3method(print, xdate.report)
+S3method(print, sim.collection)
 S3method(format, xdate.report)
 S3method(summary, rwl.check)
 S3method(as.data.frame, rwl.check)
@@ -93,6 +95,10 @@ S3method(time, crn)
 S3method("time<-", rwl)
 S3method("time<-", rwi)
 S3method("time<-", crn)
+S3method(insert.ring, default)
+S3method(insert.ring, rwl)
+S3method(delete.ring, default)
+S3method(delete.ring, rwl)
 S3method(window, rwl)
 S3method(window, rwi)
 S3method(window, crn)
@@ -103,6 +109,14 @@ S3method("time<-", bai)
 S3method(window, bai)
 S3method(summary, bai)
 S3method(plot, bai)
+S3method(plot, floater)
+S3method(print, floater)
+S3method(print, kalman.ar)
+S3method(print, kalman.spec)
+S3method(plot, kalman.spec)
+S3method(profile, kalman.ar)
+S3method(print, kalman.profile)
+S3method(plot, kalman.profile)
 
 ###############################################################
 #
@@ -143,6 +157,8 @@ export("ads",
        "i.detrend.series",
        "insert.ring",
        "interseries.cor",
+       "kalman.ar",
+       "kalman.spec",
        "latexDate",
        "latexify",
        "morlet",
@@ -166,6 +182,7 @@ export("ads",
        "read.crn",
        "read.fh",
        "read.ids",
+       "read.pos",
        "read.rwl",
        "read.sheet",
        "read.tridas",
@@ -176,6 +193,7 @@ export("ads",
        "rwi.stats",
        "rwi.stats.legacy",
        "rwi.stats.running",
+       "rwl.meta",
        "rwl.report",
        "rwl.stats",
        "sea",
@@ -184,6 +202,7 @@ export("ads",
        "sens2",
        "series.rwl.plot",
        "sgc",
+       "sim.collection",
        "skel.plot",
        "spag.plot",
        "ssf",
@@ -208,5 +227,6 @@ export("ads",
        "xdate.floater",
        "xdate.report",
        "xskel.ccf.plot",
-       "xskel.plot")
+       "xskel.plot",
+       "yrs.to.pith")
 

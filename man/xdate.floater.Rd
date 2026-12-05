@@ -10,9 +10,9 @@
 }
 \usage{
 xdate.floater(rwl, series, series.name = "Unknown", min.overlap = 50,
-              n = NULL, nyrs = NULL, prewhiten = TRUE,
-              ar.order.max = NULL, biweight = TRUE,
-              method = c("spearman", "pearson", "kendall"),
+              n = NULL, nyrs = 32, prewhiten = TRUE,
+              ar.order.max = 3, biweight = TRUE,
+              method = c("pearson", "spearman", "kendall"),
               make.plot = TRUE, return.rwl = TRUE, verbose = TRUE)
 
 \method{print}{floater}(x, \dots)
@@ -23,7 +23,9 @@ xdate.floater(rwl, series, series.name = "Unknown", min.overlap = 50,
   \item{rwl}{a \code{data.frame} with series as columns and years as
     rows such as that produced by \code{\link{read.rwl}}.}
   \item{series}{a numeric vector of ring widths, e.g. a single column
-    from an \code{rwl} object.}
+    from an \code{rwl} object.  \code{NA} before the first and after
+    the last measurement is dropped.  \code{NA} inside the series is an
+    error: see Details.}
   \item{series.name}{a \code{character} string giving a name for the
     undated series. Defaults to \code{"Unknown"}.}
   \item{min.overlap}{a positive integer giving the minimum number of
@@ -31,19 +33,28 @@ xdate.floater(rwl, series, series.name = "Unknown", min.overlap = 50,
     chronology at each search position. Defaults to \code{50}.}
   \item{n}{\code{NULL} or a positive integer giving the filter length
     for the \code{\link{hanning}} filter used for removal of low
-    frequency variation prior to correlation. \code{NULL} skips the
-    filter.}
-  \item{nyrs}{ \code{NULL} or a number greater than zero.  If not
+    frequency variation prior to correlation. \code{NULL} (the default)
+    skips the filter.  Giving \code{\var{n}} without \code{\var{nyrs}}
+    uses the Hanning filter in place of the default spline.}
+  \item{nyrs}{ \code{NULL} or a nonzero number, by default
+    32, as in \code{\link{xdate.report}}.  If not
     \code{NULL}, each series is divided by a smoothing spline with this
     rigidity (see \code{\link{caps}}) to remove low-frequency variation,
     as \code{\link{detrend}} does with \code{method = "Spline"}.  A value
-    of 1 or less is taken as a proportion of each series' length.
+    above 0 and up to 1 is a proportion of each series' length, and a
+    negative value a percent of it, as in \acronym{ARSTAN} (-67 for a
+    67\% spline).
     Unlike the \code{\link{hanning}} filter, the spline removes no years
-    from the ends of a series.  Cannot be combined with \code{\var{n}}. }
+    from the ends of a series.  Where the spline goes to zero or below,
+    or the ratio to it goes over 10, as it can at the end of a short
+    series that falls steeply, it is fitted to log widths instead, with
+    a warning that names the series.  Cannot be combined with
+    \code{\var{n}}. }
   \item{prewhiten}{logical flag. If \code{TRUE} (the default) each
     series is whitened using \code{\link{ar}} prior to correlation.}
   \item{ar.order.max}{ \code{NULL} or a positive integer giving the
-    maximum order of the \code{\link{ar}} model used to prewhiten.
+    maximum order of the \code{\link{ar}} model used to prewhiten, by
+    default 3, as in \code{\link{xdate.report}}.
     Prewhitening removes as many years from the start of each series as
     the order of the model.  If \code{NULL}, the order is chosen by AIC
     up to the \code{\link{ar}} default, which on long series can be 20
@@ -52,7 +63,8 @@ xdate.floater(rwl, series, series.name = "Unknown", min.overlap = 50,
     mean is used when building the master chronology via
     \code{\link{tbrm}}.}
   \item{method}{the correlation coefficient to use. One of
-    \code{"spearman"} (default), \code{"pearson"}, or \code{"kendall"}.
+    \code{"pearson"} (default, as in \code{\link{xdate.report}}),
+    \code{"spearman"}, or \code{"kendall"}.
     See \code{\link{cor.test}}.}
   \item{make.plot}{logical flag. If \code{TRUE} (the default) a
     two-panel plot is produced showing the segments and the correlation
@@ -73,9 +85,28 @@ xdate.floater(rwl, series, series.name = "Unknown", min.overlap = 50,
   sufficient overlap. The position with the highest correlation gives
   the proposed dates.
 
-  Both series and master are optionally prewhitened and/or smoothed
-  with a Hanning filter before correlation, consistent with the
-  approach used in \code{\link{corr.series.seg}}.
+  The series must be one unbroken run of rings.  \code{NA} before and
+  after the measurements is dropped, so a column can be passed straight
+  from an \code{rwl} object.  \code{NA} inside the series stops the
+  function: dropping it would close the gap and put the rings on either
+  side out of step by the length of the gap, and the search would then
+  date one part of the series or neither.  Fill the gap first (see
+  \code{\link{fill.internal.NA}}) or date the parts separately.
+
+  The proposed dates are those with the highest correlation, whatever
+  the overlap.  A high correlation over a short overlap is easier to get
+  by chance than a lower one over a long overlap, so compare \code{p}
+  and \code{n} in the returned table before accepting a position near
+  the ends of the master.
+
+  By default both series and master are divided by a 32-year spline and
+  prewhitened with an autoregressive model of order at most 3, and the
+  correlation is Pearson's: the same filtering and correlation as
+  \code{\link{xdate.report}}, so a floater is dated the way the report
+  then checks it.  Before dplR 1.9.0 the defaults were no low-frequency
+  filter, an AR order chosen by AIC with no cap, and Spearman's rho; pass
+  \code{nyrs = NULL, ar.order.max = NULL, method = "spearman"} to get
+  them back.
 
   The two-panel plot (produced when \code{make.plot = TRUE}, or by
   calling \code{plot()} on the returned object) shows: (1) a segment

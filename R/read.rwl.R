@@ -36,9 +36,25 @@ sniff.rwl <- function(fname, n = 30L) {
 
   found <- function(fmt, ...) list(format = fmt, evidence = paste0(...))
 
-  ## DPL compact: the format's own column specification, on the first line.
-  if (grepl("[1-9][0-9]*\\([1-9][0-9]*F[1-9][0-9]*\\.0\\)~ *$", lines[1L]))
-    return(found("compact", "line 1 carries a DPL compact column specification"))
+  ## CooRecorder: every .pos file opens with this marker.
+  if (startsWith(lines[1L], "#DENDRO"))
+    return(found("pos", "line 1 starts with \"#DENDRO\" (CooRecorder)"))
+
+  ## DPL compact: the format's own column specification, on the first series
+  ## header. AGB Nov 2026: this test used to look at line 1 only, but the
+  ## compact reader (src/rcompact.c) takes every line before the first one
+  ## containing "~" as a project comment, and real files use that: PRL153F.rwl
+  ## (Pearl Peak PILO, Salzer) opens with a title line. Its spec sat on line 2,
+  ## the test missed it, and the file went to read.tucson(), which returned one
+  ## junk "series" dated 9134-9143 rather than an error. So the test now looks
+  ## where the reader looks: the first line carrying a "~". Requiring the full
+  ## spec on that line keeps a stray tilde in a Tucson comment from matching.
+  tilde <- grep("~", lines, fixed = TRUE)
+  if (length(tilde) > 0L &&
+      grepl("[1-9][0-9]*\\([1-9][0-9]*F[1-9][0-9]*\\.0\\)~\\s*$",
+            lines[tilde[1L]]))
+    return(found("compact", "line ", tilde[1L],
+                 " carries a DPL compact column specification"))
 
   ## Heidelberg: a line that is exactly HEADER:.
   if (grepl("^HEADER:$", lines[1L]))
@@ -96,7 +112,7 @@ sniff.rwl <- function(fname, n = 30L) {
 read.rwl <-
   function(fname,
            format=c("auto", "tucson", "compact", "tridas", "heidelberg",
-                    "sheet", "csv"),
+                    "sheet", "csv", "pos"),
            ...)
   {
     format <- match.arg(format)
@@ -125,6 +141,8 @@ read.rwl <-
                                   domain="R-dplR"),
                  sheet = gettext("Detected a comma separated sheet.\n",
                                  domain="R-dplR"),
+                 pos = gettext("Detected a CooRecorder .pos file.\n",
+                               domain="R-dplR"),
                  tucson = gettext("Assuming a Tucson format file.\n",
                                   domain="R-dplR")))
     }
@@ -141,5 +159,32 @@ read.rwl <-
            ## call -- which is the reason for the better-named value, and the
            ## reason not to remove the old one out from under anybody.
            sheet = read.sheet(fname, ...),
-           csv = read.sheet(fname, ...))
+           csv = read.sheet(fname, ...),
+           pos = read.pos.rwl(fname, ...))
   }
+
+## read.rwl(format = "pos"): just the ring widths. read.pos() returns dated
+## and undated series apart because their years mean different things; one
+## rwl cannot hold both, so the floating ones are returned only when there is
+## nothing dated, and otherwise left out with a warning that names them.
+read.pos.rwl <- function(fname, ...) {
+  ## read.pos()'s own warning about undated files is replaced by the one
+  ## below, which says what happened to them here
+  p <- withCallingHandlers(read.pos(fname, ...), warning = function(w) {
+    if (grepl("no outer date", conditionMessage(w), fixed = TRUE))
+      invokeRestart("muffleWarning")
+  })
+  if (is.null(p$rwl)) {
+    warning("no file has an outer date; returning relative years ",
+            "(outermost ring = 0). read.pos() returns these as $floating.",
+            call. = FALSE)
+    return(p$floating)
+  }
+  if (!is.null(p$floating))
+    warning(ncol(p$floating), " undated ",
+            ngettext(ncol(p$floating), "series was", "series were"),
+            " left out: ", paste(names(p$floating), collapse = ", "),
+            ". read.pos() returns ", ngettext(ncol(p$floating), "it", "them"),
+            " as $floating.", call. = FALSE)
+  p$rwl
+}
