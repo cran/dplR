@@ -1,3 +1,84 @@
+* CHANGES IN dplR VERSION 1.9.1
+
+File: tests/testthat/test-rwi.R
+-----------------------------------------------------------------
+ - Check time: CRAN's Windows pre-test of 1.9.0 took over 10 minutes
+   (Uwe Ligges, 2026-12-05). The strip.rwl() tests were the slowest in
+   the suite (11.6 s of 38 s locally). They now share one default run
+   on wa082 and one on anos1 where each test made its own, and the
+   comp.plot = TRUE run (about 5 s: rwi.stats() twice for every year)
+   is its own test, skipped on CRAN. The empty-years test no longer
+   draws the plot; it never needed it. Every expectation is kept.
+   test-rwi.R goes from 15.8 s to 8.1 s with NOT_CRAN unset.
+
+File: tests/testthat/test-bai.R, test-caps-nyrs.R, test-chron.R,
+      test-corr.rwl.seg.R, test-empty-series.R, test-kalman.ar.R,
+      test-normalize.R, test-read.sheet.R, test-redfit.R, test-rwi.R,
+      test-xdate.report.R
+-----------------------------------------------------------------
+ - Check time: the 15 slowest tests that repeat what faster tests
+   already cover (sweeps over windows, regression values, class
+   warnings, profile and variance fits in kalman.ar) call skip_on_cran().
+   They still run with devtools::test() and devtools::check(). With
+   NOT_CRAN unset the suite goes from 34 s to 21.5 s locally; all 634
+   tests pass with NOT_CRAN set. GitHub Actions runs R CMD check with
+   --no-tests, so these run only locally.
+
+File: man/strip.rwl.Rd, man/kalman.ar.Rd, man/profile.kalman.ar.Rd
+-----------------------------------------------------------------
+ - Check time: smaller examples. strip.rwl() strips anos1's indices
+   instead of detrending and stripping wa082; kalman.ar() fits the ca533
+   chronology from 1500 on; the profile example uses order 10 instead of
+   30. Locally the three take 0.75, 0.58 and 0.27 s (about 2.6, 1.7 and
+   1.2 s before; 7.3, 5.6 and 4.3 s on win-builder).
+
+File: vignettes/sim-collection.Rmd
+-----------------------------------------------------------------
+ - Check time: the three loops over seeds use 5 collections instead of
+   20, 3 x 20 and 10. Knitting goes from 10.7 s to 5.5 s locally. Every
+   statement in the text holds with 5 seeds; the averages move by at
+   most 0.015.
+
+File: man/wavelet.plot.Rd
+-----------------------------------------------------------------
+ - Check time: on win-builder R-devel (2026-12-07) the wavelet.plot
+   example took 198 s elapsed (12 s CPU); on R-release it took 3 s. It
+   called wavelet.plot(useRaster = NA), which on the pdf device of a
+   check sends the plot through rasterPlot() and a png device. The
+   examples now use the default useRaster = FALSE and draw the same
+   plot directly.
+
+File: R/caps.R, R/ads.R, src/capsc.c, src/adsc.c, src/capsf.f95,
+      R/helpers.R, R/fill.internal.NA.R, man/caps.Rd, man/ads.Rd,
+      tests/testthat/test-caps-nyrs.R, tests/testthat/test-normalize.R
+-----------------------------------------------------------------
+ - CRAN's valgrind check on 1.9.0 found uninitialized values read in
+   tests/testthat/test-normalize.R, created by allocVector() in
+   c_caps_f(). The Fortran caps_f (and ads_f) needs n >= 4; for n < 4 it
+   writes -9998 into res(1) and returns, and the rest of res was never
+   set. caps() and ads() allowed n = 3 and tested for a length-one 9999,
+   which never matched either failure code (-9998, or -9999 for a band
+   matrix that is not positive definite), so the unset values came back
+   as a curve. nyrs.rwi() let 3-value series through from the 1.9.0 log
+   spline fallback, and its test of a series both fits fail used one.
+ - caps() and ads() stop for n < 4 and for n > 9003 (the work arrays
+   are a(9001, 4), and the loops use n - 2 rows; caps() had no upper
+   limit and ads() allowed 1e4). Both stop on res[1] of -9998 or -9999.
+ - c_caps_f() and c_ads_f() set the result to 0 before the Fortran
+   runs.
+ - caps(f = 1) returns y before calling the Fortran. That setting makes
+   the smoothing parameter infinite and the Fortran returned -9999;
+   caps() used to ignore the code and replace the result with y
+   afterward. A scan of 324 combinations of series length (4 to 9003),
+   nyrs (2 to 1e5) and f (0 to 0.999) for caps(), and 24 for ads(),
+   gave no failure code, so the new stops fire only on real failures.
+ - capsf.f95: removed pp = sngl(p), which read p before it was set and
+   was not used.
+ - nyrs.rwi() needs 4 values. fill.internal.NA(fill = "Chron") skips a
+   series spanning fewer than 4 years and names it in its error.
+ - Tests: the both-fits-fail case is now c(rep(1, 7), 300); new tests
+   for the 3-value and 9004-value stops in caps() and ads().
+
 * CHANGES IN dplR VERSION 1.9.0
 
 File: R/sim.collection.R, man/sim.collection.Rd,

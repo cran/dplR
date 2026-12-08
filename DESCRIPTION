@@ -2,7 +2,7 @@ Encoding: UTF-8
 Package: dplR
 Type: Package
 Title: Dendrochronology Program Library in R
-Version: 1.9.0
+Version: 1.9.1
 Authors@R: c(person("Andy", "Bunn", role = c("aut", "cph","cre", "trl"), email = "bunna@wwu.edu"), 
         person("Mikko","Korpela", role = c("aut", "cph", "trl")), 
         person("Franco", "Biondi", role = c("aut", "cph")), 
@@ -36,7 +36,7 @@ License: GPL (>= 2)
 VignetteBuilder: knitr
 URL: https://github.com/OpenDendro/dplR
 NeedsCompilation: yes
-Packaged: 2026-12-04 21:11:20 UTC; andybunn
+Packaged: 2026-12-08 00:45:18 UTC; andybunn
 Author: Andy Bunn [aut, cph, cre, trl],
   Mikko Korpela [aut, cph, trl],
   Franco Biondi [aut, cph],
@@ -55,4 +55,4 @@ Author: Andy Bunn [aut, cph, cre, trl],
   Kevin Anchukaitis [ctb]
 Maintainer: Andy Bunn <bunna@wwu.edu>
 Repository: CRAN
-Date/Publication: 2026-12-05 20:10:15 UTC
+Date/Publication: 2026-12-08 08:20:15 UTC

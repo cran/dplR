@@ -12,7 +12,7 @@
 
 <meta name="author" content="Andy Bunn" />
 
-<meta name="date" content="2026-12-04" />
+<meta name="date" content="2026-12-07" />
 
 <title>Getting Started with dplR</title>
 
@@ -50,8 +50,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -62,7 +63,7 @@ div.sourceCode { overflow: auto; }
 }
 @media print {
 pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
 { counter-reset: source-line 0; }
@@ -340,7 +341,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Getting Started with dplR</h1>
 <h4 class="author">Andy Bunn</h4>
-<h4 class="date">04 December 2026</h4>
+<h4 class="date">07 December 2026</h4>
 
 
 <div id="TOC">
@@ -566,7 +567,7 @@ can be reproduced. Printing it shows the report in the console.</p>
 </tr>
 <tr class="even">
 <td>Date checked</td>
-<td>04DEC26</td>
+<td>08DEC26</td>
 </tr>
 <tr class="odd">
 <td>Beginning year</td>
@@ -771,7 +772,7 @@ The full report
 <div style="overflow-x: auto;">
 <p><strong>COFECHA-style crossdating report: co021 with a planted
 fault</strong></p>
-<p><em>Report generated using dplR 1.9.0 (R 4.5.2) on 2026-12-04 13:11
+<p><em>Report generated using dplR 1.9.1 (R 4.5.2) on 2026-12-07 16:45
 PST. Built with <code>corr.rwl.seg()</code> and
 <code>rwl.check()</code>, not COFECHA; see the notes at the
 end.</em></p>
@@ -784,7 +785,7 @@ end.</em></p>
 </tr>
 <tr class="even">
 <td>Date checked</td>
-<td>04DEC26</td>
+<td>08DEC26</td>
 </tr>
 <tr class="odd">
 <td>Beginning year</td>
@@ -3136,7 +3137,7 @@ collection it is in</li>
 <code>check</code> element of the report.</p>
 <p><strong>Notes</strong></p>
 <ul>
-<li>Report generated using dplR 1.9.0 (R 4.5.2) on 2026-12-04 13:11
+<li>Report generated using dplR 1.9.1 (R 4.5.2) on 2026-12-07 16:45
 PST.</li>
 <li>Filtering: each series divided by a 32-year smoothing spline
 (caps()), then prewhitened with an AR model (order by AIC, at most

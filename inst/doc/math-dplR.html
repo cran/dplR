@@ -12,7 +12,7 @@
 
 <meta name="author" content="Mikko Korpela" />
 
-<meta name="date" content="2026-12-04" />
+<meta name="date" content="2026-12-07" />
 
 <title>Mathematical Details of Functions in dplR</title>
 
@@ -50,8 +50,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -62,7 +63,7 @@ div.sourceCode { overflow: auto; }
 }
 @media print {
 pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
 { counter-reset: source-line 0; }
@@ -150,7 +151,6 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
 div.csl-bib-body { }
 div.csl-entry {
 clear: both;
-margin-bottom: 0em;
 }
 .hanging div.csl-entry {
 margin-left:2em;
@@ -364,7 +364,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <h1 class="title toc-ignore">Mathematical Details of Functions in
 dplR</h1>
 <h4 class="author">Mikko Korpela</h4>
-<h4 class="date">04 December 2026</h4>
+<h4 class="date">07 December 2026</h4>
 
 
 <div id="TOC">
@@ -390,10 +390,10 @@ the Gini coefficient in <code>gini.coef</code></a></li>
 <div id="introduction" class="section level1">
 <h1>Introduction</h1>
 <p>This document presents mathematical details about the
-Dendrochronology Program Library in R (dplR) <span class="citation">(A.
-G. Bunn 2008, 2010)</span> which is an add-on package for R <span class="citation">(R Core Team 2015)</span>. The first half deals with
-the spline smoothing function <code>caps</code>; the second covers the
-computation of Gini coefficients in <code>gini.coef</code>.</p>
+Dendrochronology Program Library in R (dplR) <span class="citation">(Bunn 2008, 2010)</span> which is an add-on package for
+R <span class="citation">(R Core Team 2015)</span>. The first half deals
+with the spline smoothing function <code>caps</code>; the second covers
+the computation of Gini coefficients in <code>gini.coef</code>.</p>
 <p>The original implementations of the functions covered here were not
 written by the author of this document. Therefore the functions were
 analyzed with a reverse engineering approach.</p>
@@ -411,7 +411,7 @@ implementations will otherwise trip over.</p>
 <div id="spline-smoothing-parameters-in-caps" class="section level1">
 <h1>Spline smoothing parameters in <code>caps</code></h1>
 <p>The <code>caps</code> function fits a cubic smoothing spline to a
-given data vector. In the manual (Rd file) of the function <span class="citation">(A. Bunn et al. 2025)</span>, it is stated that the
+given data vector. In the manual (Rd file) of the function <span class="citation">(Bunn et al. 2025)</span>, it is stated that the
 frequency response of the spline is <code>f</code> at a wavelength
 (period) of <code>nyrs</code> years<a href="#fn1" class="footnote-ref" id="fnref1"><sup>1</sup></a>, where these two are parameters of the
 function. We aim to clarify how they relate to the single smoothing
@@ -419,7 +419,7 @@ parameter of the spline and what that parameter stands for.</p>
 <p>The manual of the <code>caps</code> function cites <span class="citation">Cook and Kairiukstis (1990)</span>. On page 111, they
 give the following frequency (amplitude) response function for the
 spline:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mfrac><mrow><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mn>6</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac></mrow></mfrac><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mfrac><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mn>6</mn><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></mfrac></mrow></mfrac><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 u(f)=1-\frac{1}{1 + \frac{p(\cos (2\pi f) +2)}{6(\cos (2\pi f) -1)^2}}
 \qquad (1)
 </annotation></semantics></math></p>
@@ -436,16 +436,16 @@ find a copy of <span class="citation">Peters and Cook (1981)</span> when
 trying to follow the chain of references further.</p>
 <p>Note that the relationship between frequency and period using mixed
 notation of <code>caps</code> and equation (1) is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1</mn><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow></mrow><annotation encoding="application/x-tex">f = 1/\mathtt{nyrs}</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>1</mn><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow></mrow><annotation encoding="application/x-tex">f = 1/\mathtt{nyrs}</annotation></semantics></math>.
 Setting parameters <code>f</code> and <code>nyrs</code> in
 <code>caps</code> is equivalent to the following directive: set the
 smoothing parameter to a value that fulfills
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>𝚏</mi></mrow><annotation encoding="application/x-tex">u(1/\mathtt{nyrs}) =
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi mathvariant="monospace">𝚏</mi></mrow><annotation encoding="application/x-tex">u(1/\mathtt{nyrs}) =
 \mathtt{f}</annotation></semantics></math>. By making the variable
 substitutions and rearranging equation (1) we get the following equation
 for
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mfrac><mrow><mn>6</mn><mi>𝚏</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>𝚏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mfrac><mrow><mn>6</mn><mi mathvariant="monospace">𝚏</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi mathvariant="monospace">𝚏</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 p = \frac{6 \mathtt{f} (\cos (2\pi / \mathtt{nyrs}) -1)^2}{(1 -
   \mathtt{f})(\cos (2\pi / \mathtt{nyrs}) +2)}
 \qquad (2)
@@ -458,7 +458,7 @@ parameter with the following line, where <code>pct</code> is
 <code>f</code> and <code>v</code> is <code>nyrs</code>:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode fortran"><code class="sourceCode fortranfixed"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>p<span class="kw">=</span>((<span class="fl">1.d0</span><span class="kw">/</span>(<span class="fl">1.d0</span><span class="kw">-</span>pct)<span class="kw">-</span><span class="fl">1.d0</span>)<span class="kw">*</span><span class="fl">6.d0</span><span class="kw">*</span>(<span class="bu">cos</span>(pi<span class="kw">*</span><span class="fl">2.d0</span><span class="kw">/</span>v)<span class="kw">-</span><span class="fl">1.d0</span>)<span class="kw">**</span><span class="dv">2</span>)<span class="kw">/</span>(<span class="bu">cos</span>(pi<span class="kw">*</span><span class="fl">2.d0</span><span class="kw">/</span>v)<span class="co">+2.d0)</span></span></code></pre></div>
 <p>Since</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><mi>𝚏</mi></mrow></mfrac><mo>−</mo><mn>1</mn><mo>=</mo><mfrac><mi>𝚏</mi><mrow><mn>1</mn><mo>−</mo><mi>𝚏</mi></mrow></mfrac><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><mi mathvariant="monospace">𝚏</mi></mrow></mfrac><mo>−</mo><mn>1</mn><mo>=</mo><mfrac><mi mathvariant="monospace">𝚏</mi><mrow><mn>1</mn><mo>−</mo><mi mathvariant="monospace">𝚏</mi></mrow></mfrac><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 \frac{1}{1 - \mathtt{f}} - 1 = \frac{\mathtt{f}}{1 - \mathtt{f}}
 \qquad (3)
 </annotation></semantics></math></p>
@@ -493,11 +493,11 @@ to all panels.
 <p>Figure 1 shows the result. Theory meets practice well, particularly
 for low frequencies. The measured response at the nominal cutoff
 frequency
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow></mrow><annotation encoding="application/x-tex">1/\mathtt{nyrs}</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow></mrow><annotation encoding="application/x-tex">1/\mathtt{nyrs}</annotation></semantics></math>
 is 0.504, 0.511 and 0.530 for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">\mathtt{nyrs} = 4</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">\mathtt{nyrs} = 4</annotation></semantics></math>,
 16 and 64 respectively, against a nominal
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝚏</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\mathtt{f} = 0.5</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="monospace">𝚏</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\mathtt{f} = 0.5</annotation></semantics></math>.
 It must be noted that the theoretical result does not take into account
 the effect of having a series of finite length, which is why the
 agreement degrades as <code>nyrs</code> grows toward the length of the
@@ -632,7 +632,7 @@ and <code>ffcsaps</code> compute the same spline.</p>
 <code>nyrs</code> to Fortran as an integer, so a fractional
 <code>nyrs</code> is truncated, whereas <code>ffcsaps</code> used it as
 given. Fitting series CAM011 of the <code>ca533</code> data set with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo>=</mo><mn>302.67</mn></mrow><annotation encoding="application/x-tex">\mathtt{nyrs} =
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo>=</mo><mn>302.67</mn></mrow><annotation encoding="application/x-tex">\mathtt{nyrs} =
 302.67</annotation></semantics></math>, two thirds of the series length,
 the two differ by 1.23e-04, which is 0.01% of the range of the series.
 Passing the truncated value
@@ -666,30 +666,30 @@ representation.</p>
 <h1>A note on the <code>ffcsaps</code> parameterization</h1>
 <p>The deprecated <code>ffcsaps</code> contained code lines
 corresponding to the equation</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>𝚙</mi><mi mathvariant="monospace">.</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚟</mi></mrow><mo>=</mo><mfrac><mn>1</mn><mi>𝚙</mi></mfrac><mo>=</mo><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>𝚏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mn>12</mn><mi>𝚏</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mn>1</mn><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>4</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="monospace">𝚙</mi><mi mathvariant="monospace">.</mi><mi mathvariant="monospace">𝚒</mi><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚟</mi></mrow><mo>=</mo><mfrac><mn>1</mn><mi mathvariant="monospace">𝚙</mi></mfrac><mo>=</mo><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi mathvariant="monospace">𝚏</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mn>12</mn><mi mathvariant="monospace">𝚏</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mn>1</mn><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 \mathtt{p.inv} = \frac{1}{\mathtt{p}} = \frac{(1 - \mathtt{f})(\cos
   (2\pi / \mathtt{nyrs}) +2)}{12 \mathtt{f} (\cos (2\pi /
   \mathtt{nyrs}) -1)^2} + 1
 \qquad (4)
 </annotation></semantics></math></p>
 <p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝚙</mi><annotation encoding="application/x-tex">\mathtt{p}</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="monospace">𝚙</mi><annotation encoding="application/x-tex">\mathtt{p}</annotation></semantics></math>
 and its inverse
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝚙</mi><mi mathvariant="monospace">.</mi><mi>𝚒</mi><mi>𝚗</mi><mi>𝚟</mi></mrow><annotation encoding="application/x-tex">\mathtt{p.inv}</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="monospace">𝚙</mi><mi mathvariant="monospace">.</mi><mi mathvariant="monospace">𝚒</mi><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚟</mi></mrow><annotation encoding="application/x-tex">\mathtt{p.inv}</annotation></semantics></math>
 are variables used in the code. Writing equation (2) for the
 inverse,</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mi>p</mi></mfrac><mo>=</mo><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>𝚏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mn>6</mn><mi>𝚏</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi>𝚗</mi><mi>𝚢</mi><mi>𝚛</mi><mi>𝚜</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mi>p</mi></mfrac><mo>=</mo><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi mathvariant="monospace">𝚏</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mn>6</mn><mi mathvariant="monospace">𝚏</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>/</mi><mrow><mi mathvariant="monospace">𝚗</mi><mi mathvariant="monospace">𝚢</mi><mi mathvariant="monospace">𝚛</mi><mi mathvariant="monospace">𝚜</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></mfrac><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 \frac{1}{p} = \frac{(1 - \mathtt{f})(\cos (2\pi / \mathtt{nyrs})
   +2)}{6 \mathtt{f} (\cos (2\pi / \mathtt{nyrs}) -1)^2}
 \qquad (5)
 </annotation></semantics></math></p>
 <p>we find that equations (5) and (4) are connected by</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mi>p</mi></mfrac><mo>=</mo><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mi>𝚙</mi></mfrac><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>6</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mi>p</mi></mfrac><mo>=</mo><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mi mathvariant="monospace">𝚙</mi></mfrac><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>6</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 \frac{1}{p} = 2 \left(\frac{1}{\mathtt{p}} - 1\right)
 \qquad (6)
 </annotation></semantics></math></p>
 <p>or equivalently</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>𝚙</mi><mrow><mn>1</mn><mo>−</mo><mi>𝚙</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mi>p</mi><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>7</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi mathvariant="monospace">𝚙</mi><mrow><mn>1</mn><mo>−</mo><mi mathvariant="monospace">𝚙</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mi>p</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>7</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 \frac{\mathtt{p}}{1 - \mathtt{p}} = 2 p
 \qquad (7)
 </annotation></semantics></math></p>
@@ -704,15 +704,15 @@ against <code>ffcsaps</code> would otherwise have to discover the hard
 way.</p>
 <p>The <code>ffcsaps</code> form is the convex-combination
 parameterization, in which the spline minimizes</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝚙</mi><mo>×</mo><mtext mathvariant="normal">Error</mtext><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>𝚙</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>×</mo><mtext mathvariant="normal">Roughness</mtext><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>8</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="monospace">𝚙</mi><mo>×</mo><mtext mathvariant="normal">Error</mtext><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi mathvariant="monospace">𝚙</mi><mo stretchy="false" form="postfix">)</mo><mo>×</mo><mtext mathvariant="normal">Roughness</mtext><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>8</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 \mathtt{p} \times \text{Error} + (1 - \mathtt{p}) \times \text{Roughness}
 \qquad (8)
 </annotation></semantics></math></p>
 <p>with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝚙</mi><mo>∈</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\mathtt{p} \in [0, 1]</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="monospace">𝚙</mi><mo>∈</mo><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">\mathtt{p} \in [0, 1]</annotation></semantics></math>.
 Following from equations (7) and (8), the splines described in <span class="citation">Cook and Kairiukstis (1990)</span>, and hence those
 computed by <code>caps</code>, are the result of minimizing</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi><mo>×</mo><mtext mathvariant="normal">Error</mtext><mo>+</mo><mtext mathvariant="normal">Roughness</mtext><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>9</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi><mo>×</mo><mtext mathvariant="normal">Error</mtext><mo>+</mo><mtext mathvariant="normal">Roughness</mtext><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>9</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 2 p \times \text{Error} + \text{Roughness}
 \qquad (9)
 </annotation></semantics></math></p>
@@ -727,7 +727,7 @@ forms give the same fitted curve.</p>
 function has a reference to <span class="citation">Biondi and Qeadan
 (2008)</span> which uses the following formula for the Gini coefficient
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>):</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>10</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 G = \frac{1}{2 n \sum_{i=1}^{n} x_i} \sum_{i=1}^{n} \sum_{j=1}^{n}
   \left| x_i - x_j \right|
 \qquad (10)
@@ -740,7 +740,7 @@ difference, which is defined as the mean of the absolute pairwise
 distances divided by the mean of the observations.</p>
 <p>The C source code of the <code>gini.coef</code> function uses the
 following formula for the Gini index:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>X</mi><mi>n</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>2</mn><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>11</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>X</mi><mi>n</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>2</mn><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>11</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 G = \left(X_n (n - 1) - 2 \sum_{i=1}^{n-1}X_i\right) / (X_n n)
 \qquad (11)
 </annotation></semantics></math></p>
@@ -751,44 +751,44 @@ is the number of observations and
 is the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>th
 cumulative sum</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>X</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>i</mi></munderover><msub><mi>x</mi><mi>j</mi></msub><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>12</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>X</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>i</mi></munderover><msub><mi>x</mi><mi>j</mi></msub><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>12</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 X_i = \sum_{j=1}^{i} x_j
 \qquad (12)
 </annotation></semantics></math></p>
 <p>of sorted observations
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>i</mi><mo>:</mo><mi>i</mi><mo>&lt;</mo><mi>j</mi><mo>⇒</mo><msub><mi>x</mi><mi>i</mi></msub><mo>≤</mo><msub><mi>x</mi><mi>j</mi></msub><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>13</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∀</mo><mi>i</mi><mo>:</mo><mi>i</mi><mo>&lt;</mo><mi>j</mi><mo>⇒</mo><msub><mi>x</mi><mi>i</mi></msub><mo>≤</mo><msub><mi>x</mi><mi>j</mi></msub><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>13</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 \forall i: i &lt; j \Rightarrow x_i \leq x_j
 \qquad (13)
 </annotation></semantics></math></p>
 <p>Equation (11) can be reformulated as</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo>−</mo><mfrac><mn>2</mn><mrow><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>X</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>14</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo>−</mo><mfrac><mn>2</mn><mrow><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>X</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>14</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 G = 1 - \frac{1}{n} - \frac{2}{X_n n} \sum_{i=1}^{n-1}X_i
 \qquad (14)
 </annotation></semantics></math></p>
 <p>or as</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo>+</mo><mfrac><mn>1</mn><mrow><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mfrac><mn>1</mn><mn>2</mn></mfrac><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>15</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo>+</mo><mfrac><mn>1</mn><mrow><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mfrac><mn>1</mn><mn>2</mn></mfrac><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>15</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 G = \left(\frac{1}{2} - \left(\frac{1}{2n} + \frac{1}{X_n n}
       \sum_{i=1}^{n-1}X_i\right)\right) / \frac{1}{2}
 \qquad (15)
 </annotation></semantics></math></p>
 <p>When we assign</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>+</mo><mi>B</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>16</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>+</mo><mi>B</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>16</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 A + B = \frac{1}{2}
 \qquad (16)
 </annotation></semantics></math></p>
 <p>and</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><msub><mi>B</mi><mn>1</mn></msub><mo>+</mo><msub><mi>B</mi><mn>2</mn></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo>+</mo><mfrac><mn>1</mn><mrow><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>X</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>17</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><msub><mi>B</mi><mn>1</mn></msub><mo>+</mo><msub><mi>B</mi><mn>2</mn></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo>+</mo><mfrac><mn>1</mn><mrow><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>X</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>17</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 B = B_1 + B_2 = \frac{1}{2n} + \frac{1}{X_n n} \sum_{i=1}^{n-1}X_i
 \qquad (17)
 </annotation></semantics></math></p>
 <p>equation (15) becomes</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mi>A</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo>+</mo><mi>B</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>18</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mi>A</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo>+</mo><mi>B</mi><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>18</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 G = A / (A + B)
 \qquad (18)
 </annotation></semantics></math></p>
 <p>or equivalently</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>B</mi><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>19</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>B</mi><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>19</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 G = 1 - 2 B
 \qquad (19)
 </annotation></semantics></math></p>
@@ -811,10 +811,10 @@ equations (16), (17), (18) and (19).
 </p>
 </div>
 <p>Comparing Figure 3 to equation (17),
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mn>2</mn></msub><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msubsup><msub><mi>X</mi><mi>i</mi></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">B_2 = \sum_{i=1}^{n-1}X_i / (X_n n)</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mn>2</mn></msub><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msubsup><msub><mi>X</mi><mi>i</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>n</mi></msub><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">B_2 = \sum_{i=1}^{n-1}X_i / (X_n n)</annotation></semantics></math>
 is the sum of the areas of the cyan bars. Summing the areas of the teal
 triangles, we get</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mfrac><mn>1</mn><mi>n</mi></mfrac><mfrac><msub><mi>x</mi><mi>i</mi></msub><msub><mi>X</mi><mi>n</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi><msub><mi>X</mi><mi>n</mi></msub></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>x</mi><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo>=</mo><msub><mi>B</mi><mn>1</mn></msub><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>20</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mfrac><mn>1</mn><mi>n</mi></mfrac><mfrac><msub><mi>x</mi><mi>i</mi></msub><msub><mi>X</mi><mi>n</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi><msub><mi>X</mi><mi>n</mi></msub></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>x</mi><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo>=</mo><msub><mi>B</mi><mn>1</mn></msub><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>20</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
 \sum_{i=1}^{n}\left( \frac{1}{2} \frac{1}{n} \frac{x_i}{X_n} \right) =
 \frac{1}{2 n X_n}\sum_{i=1}^{n} x_i = \frac{1}{2 n} = B_1
 \qquad (20)
@@ -824,7 +824,7 @@ triangles, we get</p>
 only depends on the number of observations, not on their values. From
 equations (17) and (19) we find that the value of the Gini coefficient
 at maximum inequality (winner takes all) is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mtext mathvariant="normal">max</mtext></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mn>1</mn><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">G_{\text{max}}(n)=1 - 1 / n</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mtext mathvariant="normal">max</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>−</mo><mn>1</mn><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">G_{\text{max}}(n)=1 - 1 / n</annotation></semantics></math>.
 When all observed values are equal, the Lorenz curve matches the line of
 equality, and the Gini coefficient is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mtext mathvariant="normal">min</mtext></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G_{\text{min}}=0</annotation></semantics></math>.
@@ -854,7 +854,7 @@ to 2.5e-14.</p>
 </div>
 <div id="references" class="section level1 unnumbered">
 <h1 class="unnumbered">References</h1>
-<div id="refs" class="references csl-bib-body hanging-indent" entry-spacing="0">
+<div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-biondi2008inequality" class="csl-entry">
 Biondi, Franco, and Fares Qeadan. 2008. <span>“Inequality in
 Paleorecords.”</span> <em>Ecology</em> 89 (4): 1056–67.
@@ -865,13 +865,12 @@ Bunn, Andrew G. 2008. <span>“A Dendrochronology Program Library in
 <em>Dendrochronologia</em> 26 (2): 115–24. <a href="https://doi.org/10.1016/j.dendro.2008.01.002">https://doi.org/10.1016/j.dendro.2008.01.002</a>.
 </div>
 <div id="ref-Bunn2010251" class="csl-entry">
-———. 2010. <span>“Statistical and Visual Crossdating in <span>R</span>
-Using the <span class="nocase">dplR</span> Library.”</span>
-<em>Dendrochronologia</em> 28 (4): 251–58. <a href="https://doi.org/10.1016/j.dendro.2009.12.001">https://doi.org/10.1016/j.dendro.2009.12.001</a>.
+Bunn, Andrew G. 2010. <span>“Statistical and Visual Crossdating in
+<span>R</span> Using the <span class="nocase">dplR</span>
+Library.”</span> <em>Dendrochronologia</em> 28 (4): 251–58. <a href="https://doi.org/10.1016/j.dendro.2009.12.001">https://doi.org/10.1016/j.dendro.2009.12.001</a>.
 </div>
 <div id="ref-dplRman" class="csl-entry">
-Bunn, Andy, Mikko Korpela, Franco Biondi, Filipe Campelo, Stefan Klesse,
-Pierre Mérian, Fares Qeadan, and Christian Zang. 2025. <em>dplR:
+Bunn, Andy, Mikko Korpela, Franco Biondi, et al. 2025. <em>dplR:
 Dendrochronology Program Library in r</em>. <a href="https://github.com/OpenDendro/dplR">https://github.com/OpenDendro/dplR</a>.
 </div>
 <div id="ref-cook1990methods" class="csl-entry">
@@ -890,14 +889,13 @@ Wealth.”</span> <em>Publications of the American Statistical
 Association</em> 9 (70): 209–19. <a href="https://www.jstor.org/stable/2276207">https://www.jstor.org/stable/2276207</a>.
 </div>
 <div id="ref-peters1981cubic" class="csl-entry">
-Peters, Kenneth, and Edward R Cook. 1981. <span>“The Cubic Smoothing
-Spline as a Digital Filter.”</span> Lamont-Doherty Geological
-Observatory of Columbia University, Tree-Ring Laboratory.
+Peters, Kenneth, and Edward R Cook. 1981. <em>The Cubic Smoothing Spline
+as a Digital Filter</em>. Lamont-Doherty Geological Observatory of
+Columbia University, Tree-Ring Laboratory.
 </div>
 <div id="ref-Rman" class="csl-entry">
 R Core Team. 2015. <em>R: A Language and Environment for Statistical
-Computing</em>. Vienna, Austria: R Foundation for Statistical Computing.
-<a href="https://www.R-project.org/">https://www.R-project.org/</a>.
+Computing</em>. R Foundation for Statistical Computing. <a href="https://www.R-project.org/">https://www.R-project.org/</a>.
 </div>
 <div id="ref-xu2003has" class="csl-entry">
 Xu, Kuan. 2003. <span>“How Has the Literature on <span class="nocase">Gini’s</span> Index Evolved in the Past 80 Years.”</span>

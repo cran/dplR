@@ -142,7 +142,7 @@ rbind(pearson = rwi.stats(perfect, sim$ids, prewhiten = TRUE,
                            prewhiten = TRUE)[, c("rbar.wt", "rbar.bt")])
 
 ## ----agree-many---------------------------------------------------------------
-agree <- sapply(1:20, function(seed) {
+agree <- sapply(1:5, function(seed) {
   coll <- sim.collection(seed = seed, release = NULL, event = NULL,
                        errors = NULL)
   indices <- as.rwi(exp(coll$truth$memory.noise[rownames(coll$rwl), ]))
@@ -159,7 +159,7 @@ spearmanOf <- function(r) 6 / pi * asin(r / 2)
 
 ## ----sens---------------------------------------------------------------------
 sensBt <- sapply(c(0, 0.3, 0.6), function(sensSdlog) {
-  mean(sapply(1:20, function(seed) {
+  mean(sapply(1:5, function(seed) {
     coll <- sim.collection(seed = seed, sens.sdlog = sensSdlog, release = NULL,
                          event = NULL, errors = NULL)
     indices <- as.rwi(exp(coll$truth$memory.noise[rownames(coll$rwl), ]))
@@ -198,7 +198,7 @@ rbarThreeWays <- function(coll) {
     spline30 = rwi.stats(detrended, coll$ids, prewhiten = TRUE,
                          method = "pearson")$rbar.bt)
 }
-slowRbar <- sapply(1:10, function(seed) {
+slowRbar <- sapply(1:5, function(seed) {
   base <- sim.collection(seed = seed, release = NULL, event = NULL,
                          errors = NULL)
   fast <- setNames(base$truth$climate$climate, base$truth$climate$year)

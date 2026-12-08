@@ -12,7 +12,7 @@
 
 <meta name="author" content="Andy Bunn" />
 
-<meta name="date" content="2026-12-04" />
+<meta name="date" content="2026-12-07" />
 
 <title>Simulating a Tree-Ring Collection</title>
 
@@ -50,8 +50,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -62,7 +63,7 @@ div.sourceCode { overflow: auto; }
 }
 @media print {
 pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
 { counter-reset: source-line 0; }
@@ -150,7 +151,6 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
 div.csl-bib-body { }
 div.csl-entry {
 clear: both;
-margin-bottom: 0em;
 }
 .hanging div.csl-entry {
 margin-left:2em;
@@ -363,7 +363,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Simulating a Tree-Ring Collection</h1>
 <h4 class="author">Andy Bunn</h4>
-<h4 class="date">04 December 2026</h4>
+<h4 class="date">07 December 2026</h4>
 
 
 <div id="TOC">
@@ -414,7 +414,7 @@ errors.</p>
 <p>The function returns the ring widths as an <code>rwl</code> object.
 It also returns each simulated component. With measured data, the true
 age trend and climate are unknown. With simulated data they are known,
-which makes it possible to check how well a method recovers them <span class="citation">(e.g., Bunn, Sharac, and Graumlich 2004)</span>.</p>
+which makes it possible to check how well a method recovers them <span class="citation">(e.g., Bunn et al. 2004)</span>.</p>
 <p>This vignette shows how a ring is built, what is in the example
 collection, and how to set agreement among trees. It then covers options
 that make the trees more realistic, and it compares a simulated
@@ -680,8 +680,8 @@ and disturbance removed exactly.</p>
 ## pearson    0.580   0.381
 ## spearman   0.576   0.376</code></pre>
 <p>These values come from a single collection. The same check, repeated
-over twenty collections, follows.</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>agree <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>, <span class="cf">function</span>(seed) {</span>
+over five collections, follows.</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>agree <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="cf">function</span>(seed) {</span>
 <span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>  coll <span class="ot">&lt;-</span> <span class="fu">sim.collection</span>(<span class="at">seed =</span> seed, <span class="at">release =</span> <span class="cn">NULL</span>, <span class="at">event =</span> <span class="cn">NULL</span>,</span>
 <span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>                       <span class="at">errors =</span> <span class="cn">NULL</span>)</span>
 <span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>  indices <span class="ot">&lt;-</span> <span class="fu">as.rwi</span>(<span class="fu">exp</span>(coll<span class="sc">$</span>truth<span class="sc">$</span>memory.noise[<span class="fu">rownames</span>(coll<span class="sc">$</span>rwl), ]))</span>
@@ -693,13 +693,13 @@ over twenty collections, follows.</p>
 <span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a>})</span>
 <span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rowMeans</span>(agree), <span class="dv">3</span>)</span></code></pre></div>
 <pre><code>##  pearson.wt  pearson.bt spearman.wt spearman.bt 
-##       0.586       0.389       0.570       0.377</code></pre>
-<p>With Pearson’s correlation, the twenty collections average 0.586
-within trees and 0.389 between trees. The targets are 0.6 and 0.4. The
-values are a little low because <code>rwi.stats()</code> fits its own AR
-model to each core and works on indices, while the parts were built on
-the log scale. <code>rwi.stats()</code> also uses Spearman’s correlation
-by default. On normal data, a Pearson correlation <span class="math inline">\(r\)</span> corresponds to a Spearman correlation
+##       0.579       0.378       0.565       0.367</code></pre>
+<p>With Pearson’s correlation, the five collections average 0.579 within
+trees and 0.378 between trees. The targets are 0.6 and 0.4. The values
+are a little low because <code>rwi.stats()</code> fits its own AR model
+to each core and works on indices, while the parts were built on the log
+scale. <code>rwi.stats()</code> also uses Spearman’s correlation by
+default. On normal data, a Pearson correlation <span class="math inline">\(r\)</span> corresponds to a Spearman correlation
 of about <span class="math inline">\((6/\pi)\arcsin(r/2)\)</span>, which
 is slightly smaller <span class="citation">(Moran 1948)</span>. As
 Spearman’s, targets of 0.6 and 0.4 are about 0.582 and 0.385. These
@@ -731,7 +731,7 @@ of 1, so the average climate variance across trees is unchanged. Because
 trees that differ in sensitivity agree less, the correlation between
 trees falls below <code>rbar.bt</code>.</p>
 <div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>sensBt <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.3</span>, <span class="fl">0.6</span>), <span class="cf">function</span>(sensSdlog) {</span>
-<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>  <span class="fu">mean</span>(<span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>, <span class="cf">function</span>(seed) {</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>  <span class="fu">mean</span>(<span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="cf">function</span>(seed) {</span>
 <span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>    coll <span class="ot">&lt;-</span> <span class="fu">sim.collection</span>(<span class="at">seed =</span> seed, <span class="at">sens.sdlog =</span> sensSdlog, <span class="at">release =</span> <span class="cn">NULL</span>,</span>
 <span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>                         <span class="at">event =</span> <span class="cn">NULL</span>, <span class="at">errors =</span> <span class="cn">NULL</span>)</span>
 <span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>    indices <span class="ot">&lt;-</span> <span class="fu">as.rwi</span>(<span class="fu">exp</span>(coll<span class="sc">$</span>truth<span class="sc">$</span>memory.noise[<span class="fu">rownames</span>(coll<span class="sc">$</span>rwl), ]))</span>
@@ -740,7 +740,7 @@ trees falls below <code>rbar.bt</code>.</p>
 <span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>})</span>
 <span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a><span class="fu">setNames</span>(<span class="fu">round</span>(sensBt, <span class="dv">3</span>), <span class="fu">c</span>(<span class="st">&quot;sens.sdlog = 0&quot;</span>, <span class="st">&quot;0.3&quot;</span>, <span class="st">&quot;0.6&quot;</span>))</span></code></pre></div>
 <pre><code>## sens.sdlog = 0            0.3            0.6 
-##          0.389          0.342          0.243</code></pre>
+##          0.378          0.337          0.239</code></pre>
 </div>
 <div id="slow-climate" class="section level3">
 <h3>Low-Frequency Climate</h3>
@@ -777,7 +777,7 @@ climate shrinks by the same factor.</p>
 <p><code>rbar.bt</code> sets the share of the year-to-year variance from
 climate. The slow part is shared by every tree too, so it adds to the
 correlation between trees, but only at long periods. The table gives the
-correlation between trees for the three collections, averaged over ten
+correlation between trees for the three collections, averaged over five
 seeds. It is computed three ways. The column <code>perfect</code> uses
 perfect indices, <code>exp(sim$truth$memory.noise)</code>, without
 prewhitening. The column <code>prewhitened</code> uses the same indices
@@ -794,7 +794,7 @@ with a 30-year spline and prewhitened.</p>
 <span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a>    <span class="at">spline30 =</span> <span class="fu">rwi.stats</span>(detrended, coll<span class="sc">$</span>ids, <span class="at">prewhiten =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb21-10"><a href="#cb21-10" tabindex="-1"></a>                         <span class="at">method =</span> <span class="st">&quot;pearson&quot;</span>)<span class="sc">$</span>rbar.bt)</span>
 <span id="cb21-11"><a href="#cb21-11" tabindex="-1"></a>}</span>
-<span id="cb21-12"><a href="#cb21-12" tabindex="-1"></a>slowRbar <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>, <span class="cf">function</span>(seed) {</span>
+<span id="cb21-12"><a href="#cb21-12" tabindex="-1"></a>slowRbar <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="cf">function</span>(seed) {</span>
 <span id="cb21-13"><a href="#cb21-13" tabindex="-1"></a>  base <span class="ot">&lt;-</span> <span class="fu">sim.collection</span>(<span class="at">seed =</span> seed, <span class="at">release =</span> <span class="cn">NULL</span>, <span class="at">event =</span> <span class="cn">NULL</span>,</span>
 <span id="cb21-14"><a href="#cb21-14" tabindex="-1"></a>                         <span class="at">errors =</span> <span class="cn">NULL</span>)</span>
 <span id="cb21-15"><a href="#cb21-15" tabindex="-1"></a>  fast <span class="ot">&lt;-</span> <span class="fu">setNames</span>(base<span class="sc">$</span>truth<span class="sc">$</span>climate<span class="sc">$</span>climate, base<span class="sc">$</span>truth<span class="sc">$</span>climate<span class="sc">$</span>year)</span>
@@ -812,23 +812,23 @@ with a 30-year spline and prewhitened.</p>
 <span id="cb21-27"><a href="#cb21-27" tabindex="-1"></a>                                          <span class="st">&quot;spline30&quot;</span>)))</span>
 <span id="cb21-28"><a href="#cb21-28" tabindex="-1"></a><span class="fu">round</span>(slowRbarTable, <span class="dv">3</span>)</span></code></pre></div>
 <pre><code>##                 perfect prewhitened spline30
-## no wave           0.495       0.387    0.341
-## climate.slow      0.574       0.397    0.341
-## wave in climate   0.567       0.299    0.248</code></pre>
+## no wave           0.496       0.378    0.327
+## climate.slow      0.575       0.388    0.327
+## wave in climate   0.571       0.291    0.238</code></pre>
 <p>With <code>climate.slow</code>, the correlation of the perfect
-indices goes up, from 0.495 to 0.574, because the wave is shared by
+indices goes up, from 0.496 to 0.575, because the wave is shared by
 every tree. Prewhitening or a 30-year spline removes most of the wave,
-and the correlation is back near the collection without it (0.397 and
-0.341). <code>rbar.bt</code> therefore still describes the year-to-year
+and the correlation is back near the collection without it (0.388 and
+0.327). <code>rbar.bt</code> therefore still describes the year-to-year
 part. With the wave inside <code>climate</code>, the correlation of the
 perfect indices goes up as well. However, because the year-to-year
-climate is now smaller, the prewhitened and spline values fall, to 0.299
-and 0.248. <code>climate.slow</code> is suited to collections in which
+climate is now smaller, the prewhitened and spline values fall, to 0.291
+and 0.238. <code>climate.slow</code> is suited to collections in which
 the year-to-year agreement should remain at the level set by
 <code>rbar.bt</code>. <code>climate</code> is suited to an observed
 climate series with its own mix of periods.</p>
 <p>The 30-year spline gives lower values than the prewhitened perfect
-indices even without the wave (0.341 against 0.387). The spline is an
+indices even without the wave (0.327 against 0.378). The spline is an
 imperfect estimate of the age trend, and that loss of agreement is
 similar with and without <code>climate.slow</code>. A similar gap
 appears with the competition history turned off.</p>
@@ -1160,14 +1160,14 @@ it is built.</p>
 </div>
 <div id="references" class="section level2 unnumbered">
 <h2 class="unnumbered">References</h2>
-<div id="refs" class="references csl-bib-body hanging-indent" entry-spacing="0">
+<div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-BriffaMelvin2011" class="csl-entry">
 Briffa, K. R., and T. M. Melvin. 2011. <span>“A Closer Look at Regional
 Curve Standardization of Tree-Ring Records: Justification of the Need, a
 Warning of Some Pitfalls, and Suggested Improvements in Its
 Application.”</span> In <em>Dendroclimatology: Progress and
-Prospects</em>, edited by M. K. Hughes, T. W. Swetnam, and H. F. Diaz,
-113–45. Springer.
+Prospects</em>, edited by M. K. Hughes, T. W. Swetnam, and H. F. Diaz.
+Springer.
 </div>
 <div id="ref-Bunn2013" class="csl-entry">
 Bunn, A. G., E. Jansma, M. Korpela, R. D. Westfall, and J. Baldwin.
@@ -1184,8 +1184,8 @@ Investigate the Detectability of Low-Frequency Signals.”</span>
 <div id="ref-Cook1990model" class="csl-entry">
 Cook, E. R. 1990. <span>“A Conceptual Linear Aggregate Model for Tree
 Rings.”</span> In <em>Methods of Dendrochronology: Applications in the
-Environmental Sciences</em>, edited by E. R. Cook and L. A. Kairiukstis,
-98–104. Springer.
+Environmental Sciences</em>, edited by E. R. Cook and L. A. Kairiukstis.
+Springer.
 </div>
 <div id="ref-CookKairiukstis1990" class="csl-entry">
 Cook, E. R., and L. A. Kairiukstis, eds. 1990. <em>Methods of
